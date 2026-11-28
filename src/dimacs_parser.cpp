@@ -116,6 +116,7 @@ Formula parse_formula(std::istream& input_stream, const std::size_t size) {
     auto [num_variables, num_clauses] = parse_header(buffer_it);
 
     Formula formula{num_variables, num_clauses};
+    formula.literals().resize(size / 2 + 1);
     std::vector<std::size_t> last_seen_clause(2 * num_variables, 0);
     std::vector seen_variables(num_variables + 1, false);
 
