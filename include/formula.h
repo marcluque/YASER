@@ -201,6 +201,10 @@ class Formula {
         return m_literals;
     }
 
+    [[nodiscard]] std::span<Literal> literals(const LiteralRange range) {
+        return std::span{m_literals}.subspan(range.start, range.size());
+    }
+
     [[nodiscard]] UnitClausesContainer& unit_clauses() {
         return m_unit_clauses;
     }

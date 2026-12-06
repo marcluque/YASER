@@ -77,7 +77,7 @@ DecisionLevel analyze_conflict(Formula& formula) {
     const auto learned_literal_range = LiteralRange{.start = asserting_literal_index, .end = formula.literals().size()};
     if (learned_literal_range.size() > 1) {
         const auto level = [&](const auto literal) { return formula.variable_decision_level()[literal.index()]; };
-        const auto rest = std::span{formula.literals()}.subspan(learned_literal_range.start + 1, learned_literal_range.size() - 1);
+        const auto rest = formula.literals(learned_literal_range) | std::views::drop(1);
         std::iter_swap(rest.begin(), std::ranges::max_element(rest, {}, level));
         backtrack_level = level(rest.front());
     }
