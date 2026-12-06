@@ -58,7 +58,7 @@ bool decide(Formula& formula) {
 
     auto variable = INVALID_VARIABLE;
     while (!formula.next_variable().empty()) {
-        if (const auto candidate = formula.next_variable().removeMax().variable;
+        if (const auto candidate = formula.next_variable().removeMax();
             formula.assignment(candidate) == Value::UNASSIGNED) {
             variable = candidate;
             break;
@@ -99,7 +99,7 @@ void backtrack(Formula& formula, const DecisionLevel backtrack_level) {
         formula.polarity()[assignment.variable.index] = formula.assignment(assignment.variable) == Value::FALSE;
         formula.unassign(assignment.variable);
         if (!formula.next_variable().contains(assignment.variable)) {
-            formula.next_variable().push({.activity = 0, .variable = assignment.variable});
+            formula.next_variable().push(assignment.variable);
         }
         formula.variable_decision_level()[assignment.variable.index] = 0;
 

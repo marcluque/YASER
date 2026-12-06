@@ -131,16 +131,3 @@ struct std::formatter<Literal> {
 };
 
 constexpr auto INVALID_LITERAL = Literal{0};
-
-struct VariableActivityPair {
-    double activity{};
-    Variable variable{INVALID_VARIABLE};
-
-    bool operator<(const VariableActivityPair& other) const {
-        return activity < other.activity;
-    }
-
-    bool operator>(const VariableActivityPair& other) const {
-        return activity > other.activity;
-    }
-};

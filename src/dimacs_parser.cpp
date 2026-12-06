@@ -68,7 +68,7 @@ std::size_t parse_clause(Formula& formula, BufferIterator& buffer_it, std::size_
 
         if (!seen_variables[variable.index]) {
             seen_variables[variable.index] = true;
-            formula.next_variable().push({.activity = 0, .variable = variable});
+            formula.next_variable().push(variable);
         }
     }
 

@@ -13,23 +13,10 @@ void update_variable_priorities(Formula& formula, const Clause literals_to_updat
 }
 
 void update_variable_priority(Formula& formula, const Variable variable) {
-    if (formula.next_variable().contains(variable)) {
-        auto& [priority, _] = formula.next_variable().get(variable);
-        priority += formula.variable_increment_factor();
-
-        // Rescale
-        if (priority > 1e100) {
-            for (auto i = 1; i <= formula.number_of_variables(); i++) {
-                if (const auto current_variable = Variable{i};
-                    formula.next_variable().contains(current_variable)) {
-                    formula.next_variable().get(current_variable).activity *= 1e-100;
-                }
-            }
-
-            formula.variable_increment_factor() *= 1e-100;
-        }
-
-        formula.next_variable().decrease(variable);
+    // Rescale
+    if (formula.next_variable().bump(variable, formula.variable_increment_factor()) > 1e100) {
+        formula.next_variable().scale(1e-100);
+        formula.variable_increment_factor() *= 1e-100;
     }
 }
 
