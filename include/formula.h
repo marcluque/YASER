@@ -209,6 +209,27 @@ class Formula {
         return m_unit_clauses;
     }
 
+    [[nodiscard]] constexpr std::size_t& propagated_count() {
+        return m_propagated_count;
+    }
+
+    constexpr void enqueue(const Literal literal, const std::optional<ClauseIndex> antecedent) {
+        const auto index = literal.index();
+        m_assignment_map[index] = literal.value();
+        m_assignment_trail_index[index] = m_assignment_trail.size();
+        m_assignment_trail.push_back({
+            .decision_level = m_decision_level,
+            .antecedent = antecedent,
+            .variable = literal.variable(),
+            .value = literal.value()
+        });
+        m_variable_decision_level[index] = m_decision_level;
+        if (antecedent) {
+            m_locked_clause_map[antecedent->index] += 1;
+            m_number_of_propagations += 1;
+        }
+    }
+
     [[nodiscard]] UnitClauseMapContainer& unit_clause_map() {
         return m_unit_clause_map;
     }
@@ -450,6 +471,8 @@ class Formula {
      * We store it for convenient assignment
      */
     UnitClausesContainer m_unit_clauses;
+
+    std::size_t m_propagated_count{0};
 
     /**
      * \brief

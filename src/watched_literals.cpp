@@ -141,8 +141,7 @@ void update(Formula& formula, const Literal negated_watched_literal) {
             }
 
             // Clause is unit, partner_literal is unassigned
-            formula.unit_clauses().emplace_back(affected_clause_index, partner_literal);
-            formula.unit_clause(affected_clause_index) = true;
+            formula.enqueue(partner_literal, affected_clause_index);
         } else if (!partner_literal.satisfied_by(partner_assignment)) {
             auto clause = formula.clause(affected_clause_index);
             // Swap implied literal to 0th position in clause (assumption by conflict analysis)

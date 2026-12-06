@@ -15,40 +15,26 @@ namespace DPLL {
 namespace impl {
 
 bool bcp(Formula& formula) {
-    while (!formula.unit_clauses().empty()) {
-        if (formula.conflicting_clause()) {
-            return false;
+    for (const auto& [clause_index, literal] : formula.unit_clauses()) {
+        VERIFY_EQ(formula.clause(clause_index).literals[0], literal);
+        if (const auto value = formula.assignment(literal); value == Value::UNASSIGNED) {
+            formula.enqueue(literal, clause_index);
+        } else if (!literal.satisfied_by(value)) {
+            formula.conflicting_clause() = clause_index;
+            break;
         }
-
-        const auto [clause_index, literal] = formula.unit_clauses().back();
-        formula.unit_clauses().pop_back();
-
-        [[maybe_unused]] const auto clause = formula.clause(clause_index);
-        VERIFY_EQ(clause.literals[0], literal);
-
-        formula.unit_clause(clause_index) = false;
-
-        formula.number_of_propagations() += 1;
-
-        if (formula.assignment(literal) != Value::UNASSIGNED) {
-            // TODO: Investigate why this is happening
-            continue;
-        }
-
-        DEBUG_LOG("c_{} ({}) is unit, implying {} @ DL {}", clause_index, clause, literal, formula.decision_level());
-
-        formula.assignment(literal) = literal.value();
-        formula.assignment_trail_index()[literal.index()] = formula.assignment_trail().size();
-        formula.assignment_trail().emplace_back(formula.decision_level(), clause_index, literal.variable(),
-                                                formula.assignment_map()[literal.index()]);
-        formula.variable_decision_level()[literal.index()] = formula.decision_level();
-        formula.locked_clause_map()[clause_index.index] += 1;
-
-        WatchedLiterals::update(formula, ~literal);
     }
 
-    // All assignments resulting from unit clauses have been propagated without encountering a conflict
-    return true;
+    formula.unit_clauses().clear();
+
+    const auto& trail = formula.assignment_trail();
+    auto& propagated_count = formula.propagated_count();
+    while (!formula.conflicting_clause() && propagated_count < trail.size()) {
+        WatchedLiterals::update(formula, ~trail[propagated_count].literal());
+        ++propagated_count;
+    }
+
+    return !formula.conflicting_clause();
 }
 
 bool decide(Formula& formula) {
@@ -76,12 +62,7 @@ bool decide(Formula& formula) {
 
     DEBUG_LOG("Deciding {} @ DL {}", literal, formula.decision_level());
 
-    formula.assignment(literal) = literal.value();
-    formula.assignment_trail_index()[literal.index()] = formula.assignment_trail().size();
-    formula.assignment_trail().emplace_back(formula.decision_level(), std::nullopt, literal.variable(),
-                                            formula.assignment_map()[literal.index()]);
-    formula.update_decision_level(literal, formula.decision_level());
-    WatchedLiterals::update(formula, ~literal);
+    formula.enqueue(literal, std::nullopt);
 
     return true;
 }
@@ -108,6 +89,8 @@ void backtrack(Formula& formula, const DecisionLevel backtrack_level) {
         // NOTE 2: We do not have to adjust the unit clauses.
         //         The only unit clause here should be the conflict clause we are learning.
     }
+
+    formula.propagated_count() = formula.assignment_trail().size();
 }
 
 } // namespace impl
