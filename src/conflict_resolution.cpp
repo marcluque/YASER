@@ -71,23 +71,20 @@ DecisionLevel analyze_conflict(Formula& formula) {
         --assignment_trail_index;
     } while (remaining_variables_on_decision_level != 0);
 
-    const auto learned_literal_range = LiteralRange{.start = asserting_literal_index, .end = formula.literals().size()};
-    const auto learned_clause = learned_literal_range.clause(formula.literals());
-
     formula.literal(asserting_literal_index) = ~last_implied_literal;
+
+    DecisionLevel backtrack_level = 0;
+    const auto learned_literal_range = LiteralRange{.start = asserting_literal_index, .end = formula.literals().size()};
+    if (learned_literal_range.size() > 1) {
+        const auto level = [&](const auto literal) { return formula.variable_decision_level()[literal.index()]; };
+        const auto rest = std::span{formula.literals()}.subspan(learned_literal_range.start + 1, learned_literal_range.size() - 1);
+        std::iter_swap(rest.begin(), std::ranges::max_element(rest, {}, level));
+        backtrack_level = level(rest.front());
+    }
 
     formula.learn_clause(learned_literal_range);
 
-    if (learned_clause.size() == 1) {
-        // Special case where the decision at DL 0 is the reason for our conflict
-        // To avoid this decision, we only need a clause with a single literal that prohibits the assignment
-        return 0;
-    }
-
-    // Find the second-highest decision level (w.r.t. the asserting literal's decision level)
-    const auto second_highest_decision_level = std::ranges::max_element(learned_clause | std::views::drop(1), {}, [&](const auto l) { return formula.variable_decision_level()[l.index()]; });
-
-    return formula.variable_decision_level()[second_highest_decision_level->index()];
+    return backtrack_level;
 }
 
 } // namespace ConflictResolution
