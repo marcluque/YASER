@@ -93,11 +93,18 @@ void backtrack(Formula& formula, const DecisionLevel backtrack_level) {
     formula.propagated_count() = formula.assignment_trail().size();
 }
 
+constexpr bool unsatisfiable([[maybe_unused]] Formula& formula) {
+#ifdef YASER_CERTIFICATE
+    formula.certificate_output_stream() << "0" << std::endl;
+#endif
+    return false;
+}
+
 } // namespace impl
 
 bool run(Formula& formula) {
     if (!impl::bcp(formula)) {
-        return false;
+        return impl::unsatisfiable(formula);
     }
 
     while (true) {
@@ -111,7 +118,7 @@ bool run(Formula& formula) {
 
             const auto backtrack_level = ConflictResolution::analyze_conflict(formula);
             if (backtrack_level < 0) {
-                return false;
+                return impl::unsatisfiable(formula);
             }
 
             // Conflict analysis was successful, reset the conflict

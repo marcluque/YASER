@@ -106,7 +106,7 @@ struct Literal {
     }
 
     [[nodiscard]] constexpr auto dimacs() const {
-        return std::format("{}{}", positive() ? "" : "-", variable());
+        return std::format("{}{}", positive() ? "" : "-", variable().index);
     }
 };
 static_assert(sizeof(Literal) == sizeof(std::uint32_t));

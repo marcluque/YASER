@@ -37,7 +37,7 @@ TEST_P(UniformRandom3SatTestSuite, UniformRandom3Sat20VarsSAT) {
 #ifdef YASER_CERTIFICATE
     const auto certificate_file_path = std::filesystem::current_path() / "certificates" / std::format("uf20-0{}.crt", i);
     std::filesystem::create_directories(certificate_file_path.parent_path());
-    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::app);
+    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::out | std::ios::trunc);
 #endif
 
     ASSERT_TRUE(DPLL::run(f));
@@ -53,7 +53,7 @@ TEST_P(UniformRandom3SatTestSuite, UniformRandom3Sat50VarsSAT) {
 #ifdef YASER_CERTIFICATE
     const auto certificate_file_path = std::filesystem::current_path() / "certificates" / std::format("uf50-0{}.crt", i);
     std::filesystem::create_directories(certificate_file_path.parent_path());
-    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::app);
+    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::out | std::ios::trunc);
 #endif
 
     ASSERT_TRUE(DPLL::run(f));
@@ -69,7 +69,7 @@ TEST_P(UniformRandom3SatTestSuite, UniformRandom3Sat100VarsSAT) {
 #ifdef YASER_CERTIFICATE
     const auto certificate_file_path = std::filesystem::current_path() / "certificates" / std::format("uf100-0{}.crt", i);
     std::filesystem::create_directories(certificate_file_path.parent_path());
-    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::app);
+    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::out | std::ios::trunc);
 #endif
 
     ASSERT_TRUE(DPLL::run(f));
@@ -86,7 +86,7 @@ TEST_P(UniformRandom3SatTestSuite, UniformRandom3Sat50VarsUNSAT) {
 #ifdef YASER_CERTIFICATE
     const auto certificate_file_path = std::filesystem::current_path() / "certificates" / std::format("uuf50-0{}.crt", i);
     std::filesystem::create_directories(certificate_file_path.parent_path());
-    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::app);
+    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::out | std::ios::trunc);
 #endif
 
     ASSERT_FALSE(DPLL::run(f));
@@ -101,7 +101,7 @@ TEST_P(UniformRandom3SatTestSuite, UniformRandom3Sat100VarsUNSAT) {
 #ifdef YASER_CERTIFICATE
     const auto certificate_file_path = std::filesystem::current_path() / "certificates" / std::format("uuf100-0{}.crt", i);
     std::filesystem::create_directories(certificate_file_path.parent_path());
-    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::app);
+    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::out | std::ios::trunc);
 #endif
 
     ASSERT_FALSE(DPLL::run(f));
@@ -146,7 +146,7 @@ TEST_P(PigeonholeTestSuite, Pigeonhole) {
 #ifdef YASER_CERTIFICATE
     const auto certificate_file_path = std::filesystem::current_path() / "certificates" / std::format("pigeon-{}.crt", i);
     std::filesystem::create_directories(certificate_file_path.parent_path());
-    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::app);
+    f.certificate_output_stream() = std::ofstream(certificate_file_path, std::ios::out | std::ios::trunc);
 #endif
 
     EXPECT_FALSE(DPLL::run(f));

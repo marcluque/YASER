@@ -25,7 +25,7 @@ Formula::Formula(const std::size_t num_variables, const std::size_t num_clauses,
       m_locked_clause_map(num_clauses), m_variable_decay_factor(0.95),
       m_variable_increment_factor(1), m_polarity(num_variables + 1), m_variable_seen_in_conflict_analysis(num_variables + 1) {
     if (!certificate_path.empty()) {
-        m_certificate_output_stream.open(certificate_path, std::ios::app);
+        m_certificate_output_stream.open(certificate_path, std::ios::out | std::ios::trunc);
     }
     DEBUG_LOG("Using certificate path {}", certificate_path.string());
     DEBUG_LOG("Number of allowed learned clauses: {}", m_learned_clause_limit);
@@ -39,7 +39,8 @@ std::optional<ClauseIndex> Formula::impl::delete_clause(Formula& f) {
         f.m_clause_activity.rend(),
         [&](const auto& pair) {
             const ClauseIndex clause_index = pair.second;
-            return clause_index >= ClauseIndex{f.m_number_of_input_clauses} && f.m_locked_clause_map[clause_index.index] == 0;
+            return clause_index >= ClauseIndex{f.m_number_of_input_clauses} && f.m_locked_clause_map[clause_index.index] == 0 &&
+                   clause_index != f.m_conflicting_clause;
         }
     );
 
@@ -56,7 +57,7 @@ std::optional<ClauseIndex> Formula::impl::delete_clause(Formula& f) {
 
 #ifdef YASER_CERTIFICATE
     const auto clause_dimacs_format = f.literal_range(least_active_clause_index.index).clause(f.literals()).dimacs();
-    f.m_certificate_output_stream << "d " << clause_dimacs_format << std::endl;
+    f.m_certificate_output_stream << "d " << clause_dimacs_format << '\n';
 #endif
 
     // 1. Stop tracking activity
@@ -110,7 +111,7 @@ void Formula::learn_clause(LiteralRange literal_range) {
 
 #ifdef YASER_CERTIFICATE
     const auto clause_dimacs_format = literal_range.clause(m_literals).dimacs();
-    m_certificate_output_stream << clause_dimacs_format << std::endl;
+    m_certificate_output_stream << clause_dimacs_format << '\n';
 #endif
 
     m_literal_ranges.emplace_back(literal_range);
