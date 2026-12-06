@@ -9,7 +9,11 @@
 #include "watched_literals.h"
 
 Formula::Formula(const std::size_t num_variables, const std::size_t num_clauses)
+#ifdef YASER_CERTIFICATE
  : Formula(num_variables, num_clauses, std::filesystem::temp_directory_path() / "yaser.tmp") {
+#else
+ : Formula(num_variables, num_clauses, std::filesystem::path{}) {
+#endif
 }
 
 Formula::Formula(const std::size_t num_variables, const std::size_t num_clauses, const std::filesystem::path& certificate_path)
@@ -18,8 +22,11 @@ Formula::Formula(const std::size_t num_variables, const std::size_t num_clauses,
       m_assignment_trail_index(num_variables + 1), m_variable_decision_level(num_variables + 1),
       m_unit_clause_map(num_clauses), m_clause_watched_literals_map(num_clauses), m_watched_literal_clause_map(2 * (num_variables + 1)), m_clause_priority(num_clauses),
       m_learned_clause_limit(num_clauses * 100), m_next_variable(num_variables + 1),
-      m_locked_clause_map(num_clauses), m_certificate_output_stream(certificate_path, std::ios::app), m_variable_decay_factor(0.95),
+      m_locked_clause_map(num_clauses), m_variable_decay_factor(0.95),
       m_variable_increment_factor(1), m_polarity(num_variables + 1), m_variable_seen_in_conflict_analysis(num_variables + 1) {
+    if (!certificate_path.empty()) {
+        m_certificate_output_stream.open(certificate_path, std::ios::app);
+    }
     DEBUG_LOG("Using certificate path {}", certificate_path.string());
     DEBUG_LOG("Number of allowed learned clauses: {}", m_learned_clause_limit);
 }
