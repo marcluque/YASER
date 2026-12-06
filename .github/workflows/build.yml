@@ -92,7 +92,7 @@ jobs:
       - name: Verify certificates
         if: ${{!(matrix.os == 'ubuntu-24.04-arm' && matrix.build_type == 'ASAN') && matrix.build_type != 'Debug'}}
         run: |
-          curl -L https://www.cs.utexas.edu/\~marijn/drat-trim/drat-trim.c -o drat-trim.c
+          curl -fsSL https://raw.githubusercontent.com/marijnheule/drat-trim/2e3b2dc0ecf938addbd779d42877b6ed69d9a985/drat-trim.c -o drat-trim.c
           gcc -O3 -o drat-trim drat-trim.c
 
           set -e
@@ -101,20 +101,39 @@ jobs:
             i="$1"
             path="$2"
             file_name="$3"
-            ./drat-trim \
-            "./satlib/${path}/${file_name}${i}.cnf" \
-            "./build/test/certificates/${file_name}${i}.crt" \
-            $4
+            expected="$4"
+            cnf="./satlib/${path}/${file_name}${i}.cnf"
+            certificate="./build/test/certificates/${file_name}${i}.crt"
+
+            if [[ ! -f "$certificate" ]]; then
+              echo "::error::${certificate} is missing"
+              return 1
+            fi
+
+            if [[ -n "$(LC_ALL=C tr -d '0-9d[:space:]-' < "$certificate")" ]]; then
+              echo "::error::${certificate} is not a text DRAT proof"
+              head -n 3 "$certificate"
+              return 1
+            fi
+
+            output="$(./drat-trim "$cnf" "$certificate" -f)"
+            output="${output//$'\r'/}"
+            expected_line=$'(^|\n)s '"${expected}"$'(\n|$)'
+            if [[ ! $output =~ $expected_line || $output == *"turning on binary mode"* ]]; then
+              echo "::error::${certificate}: expected s ${expected}"
+              tail -n 20 <<< "$output"
+              return 1
+            fi
           }
 
           export -f run_one
 
-          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/satisfiable" "uf20-0" "-S"' _ {}
-          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/satisfiable" "uf50-0" "-S"' _ {}
-          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/satisfiable" "uf100-0" "-S"' _ {}
-          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/unsatisfiable" "uuf50-0" "-f"' _ {}
-          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/unsatisfiable" "uuf100-0" "-f"' _ {}
-          seq 1 6 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "pigeonhole" "pigeon-" "-f"' _ {}
+          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/satisfiable" "uf20-0" "DERIVATION"' _ {}
+          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/satisfiable" "uf50-0" "DERIVATION"' _ {}
+          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/satisfiable" "uf100-0" "DERIVATION"' _ {}
+          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/unsatisfiable" "uuf50-0" "VERIFIED"' _ {}
+          seq 1 1000 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "uniform-random-3-sat/unsatisfiable" "uuf100-0" "VERIFIED"' _ {}
+          seq 1 6 | xargs -n1 -P 4 -I{} bash -c 'run_one "$@" "pigeonhole" "pigeon-" "VERIFIED"' _ {}
 
       - uses: actions/upload-artifact@v4
         if: ${{matrix.build_type == 'Release'}}
