@@ -1,7 +1,6 @@
 #pragma once
 
 #include <vector>
-#include <unordered_map>
 #include <string>
 #include <span>
 #include <optional>
@@ -381,7 +380,7 @@ class Formula {
         return m_variable_increment_factor;
     }
 
-    [[nodiscard]] std::size_t& number_of_conflicts() {
+    [[nodiscard]] std::uint32_t& number_of_conflicts() {
         return m_number_of_conflicts;
     }
 
@@ -409,7 +408,7 @@ class Formula {
         return m_polarity;
     }
 
-    [[nodiscard]] std::vector<bool>& variable_seen_in_conflict_analysis() {
+    [[nodiscard]] std::vector<std::uint32_t>& variable_seen_in_conflict_analysis() {
         return m_variable_seen_in_conflict_analysis;
     }
 
@@ -528,7 +527,7 @@ class Formula {
 
     double m_variable_increment_factor;
 
-    std::size_t m_number_of_conflicts{0};
+    std::uint32_t m_number_of_conflicts{0};
 
     std::size_t m_number_of_decisions{0};
 
@@ -548,7 +547,7 @@ class Formula {
     /**
      * true <=> variable has appeared during an instance of a conflict analysis
      */
-    std::vector<bool> m_variable_seen_in_conflict_analysis;
+    std::vector<std::uint32_t> m_variable_seen_in_conflict_analysis;
 };
 
 template <>

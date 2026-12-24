@@ -16,8 +16,6 @@ DecisionLevel analyze_conflict(Formula& formula) {
         return -1;
     }
 
-    std::ranges::fill(formula.variable_seen_in_conflict_analysis(), false);
-
     const auto asserting_literal_index = formula.literals().size();
     // Reserve space for the asserting literal
     formula.literals().push_back(INVALID_LITERAL);
@@ -27,7 +25,7 @@ DecisionLevel analyze_conflict(Formula& formula) {
     auto remaining_variables_on_decision_level = 1;
 
     auto last_implied_literal = formula.clause(current_clause_index).literals[0];
-    formula.variable_seen_in_conflict_analysis()[last_implied_literal.index()] = true;
+    formula.variable_seen_in_conflict_analysis()[last_implied_literal.index()] = formula.number_of_conflicts();
     VSIDS::update_variable_priority(formula, last_implied_literal.variable());
 
     do {
@@ -42,10 +40,11 @@ DecisionLevel analyze_conflict(Formula& formula) {
              const auto i : std::views::iota(start + 1, end)) {
             const auto literal = formula.literal(i);
             if (const auto index = literal.index();
-                !formula.variable_seen_in_conflict_analysis()[index] && formula.variable_decision_level()[index] > 0) {
+                formula.variable_seen_in_conflict_analysis()[index] != formula.number_of_conflicts()
+                && formula.variable_decision_level()[index] > 0) {
                 // TODO: Make the priority update lazy (update all, then heapify)
                 VSIDS::update_variable_priority(formula, literal.variable());
-                formula.variable_seen_in_conflict_analysis()[index] = true;
+                formula.variable_seen_in_conflict_analysis()[index] = formula.number_of_conflicts();
                 //VERIFY(formula.variable_decision_level()[variable], std::less_equal{}, formula.decision_level());
                 if (formula.variable_decision_level()[index] >= formula.decision_level()) {
                     ++remaining_variables_on_decision_level;
@@ -57,7 +56,7 @@ DecisionLevel analyze_conflict(Formula& formula) {
         }
 
         // Find next clause to resolve
-        while (!formula.variable_seen_in_conflict_analysis()[formula.trail_assignment(assignment_trail_index).variable.index]) {
+        while (formula.variable_seen_in_conflict_analysis()[formula.trail_assignment(assignment_trail_index).variable.index] != formula.number_of_conflicts()) {
             --assignment_trail_index;
         }
 
