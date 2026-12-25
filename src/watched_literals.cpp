@@ -51,24 +51,18 @@ void add_clause_to_watch(Formula& formula, const ClauseIndex clause_index) {
 }
 
 void add_learnt_conflict_clause_to_watch(Formula& formula, const ClauseIndex clause_index, Literal literal_to_imply) {
-    if (const auto clause = formula.clause(clause_index); clause.size() == 1) {
+    const auto clause = formula.clause(clause_index);
+    VERIFY_NE(clause.size(), 0);
+    VERIFY_EQ(clause.literals[0], literal_to_imply);
+
+    if (clause.size() == 1) {
         // We set the second literal in the literal pair to an invalid one since we have a unit clause with only
         // one literal. This will be checked for in the watched literals update function, so we do not use the
         // invalid literal
         formula.watched_literals(clause_index) = {clause.literals[0], INVALID_LITERAL};
         formula.watched_clauses(clause.literals[0]).push_back(clause_index);
     } else {
-        VERIFY_GE(clause.size(), 2);
-
-        // Find first literal that is not literal_to_imply
-        auto second_literal_to_watch = INVALID_LITERAL;
-        for (const auto& literal : clause) {
-            if (literal != literal_to_imply) {
-                second_literal_to_watch = literal;
-                break;
-            }
-        }
-
+        const auto second_literal_to_watch = clause.literals[1];
         formula.watched_literals(clause_index) = {literal_to_imply, second_literal_to_watch};
         formula.watched_clauses(literal_to_imply).push_back(clause_index);
         formula.watched_clauses(second_literal_to_watch).push_back(clause_index);
