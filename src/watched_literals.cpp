@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <ranges>
 #include "watched_literals.h"
-#include "dimacs_parser.h"
 #include "formula.h"
 #include "log.h"
 #include "verify.h"
@@ -36,19 +35,19 @@ std::optional<Literal> find_new_partner_literal(Formula& formula, const ClauseIn
 } // namespace impl
 
 void add_clause_to_watch(Formula& formula, const ClauseIndex clause_index, const bool is_unit_clause) {
-    const auto clause = formula.clause(clause_index);
+    const auto [literals] = formula.clause(clause_index);
 
     if (is_unit_clause) {
         // We set the second literal in the literal pair to an invalid one since we have a unit clause with only
         // one literal. This will be checked for in the watched literals update function, so we do not use the
         // invalid literal
-        formula.watched_literals(clause_index) = {clause.literals[0], INVALID_LITERAL};
-        formula.watched_clauses(clause.literals[0]).push_back(clause_index);
+        formula.watched_literals(clause_index) = {literals[0], INVALID_LITERAL};
+        formula.watched_clauses(literals[0]).push_back(clause_index);
     } else {
         VERIFY_GE(clause.size(), 2);
-        formula.watched_literals(clause_index) = {clause.literals[0], clause.literals[1]};
-        formula.watched_clauses(clause.literals[0]).push_back(clause_index);
-        formula.watched_clauses(clause.literals[1]).push_back(clause_index);
+        formula.watched_literals(clause_index) = {literals[0], literals[1]};
+        formula.watched_clauses(literals[0]).push_back(clause_index);
+        formula.watched_clauses(literals[1]).push_back(clause_index);
     }
 }
 
