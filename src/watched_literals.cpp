@@ -23,8 +23,8 @@ void add_clause_to_watch(Formula& formula, const ClauseIndex clause_index) {
         return;
     }
 
-    formula.watched_clauses(literals[0]).push_back(clause_index);
-    formula.watched_clauses(literals[1]).push_back(clause_index);
+    formula.watched_clauses(literals[0]).push_back({clause_index, literals[1]});
+    formula.watched_clauses(literals[1]).push_back({clause_index, literals[0]});
 }
 
 void update(Formula& formula, const Literal negated_watched_literal) {
@@ -35,9 +35,16 @@ void update(Formula& formula, const Literal negated_watched_literal) {
 
     // Iterate by index so we can modify while iterating
     for (std::size_t i = 0; i < affected_clause_indices.size();) {
-        // Find partner literal of `negated_watched_literal`
+        const auto [affected_clause_index, blocker] = affected_clause_indices[i];
+        VERIFY_NE(blocker, negated_watched_literal);
+        VERIFY(std::ranges::contains(formula.clause(affected_clause_index), blocker));
+        VERIFY(!formula.is_clause_deleted(affected_clause_index));
 
-        const auto affected_clause_index = affected_clause_indices[i];
+        if (blocker.satisfied_by(formula.assignment(blocker))) {
+            ++i;
+            continue;
+        }
+
         const auto literals = formula.literals(formula.literal_range(affected_clause_index));
 
         VERIFY_GE(literals.size(), 2);
@@ -48,25 +55,25 @@ void update(Formula& formula, const Literal negated_watched_literal) {
         }
         const auto partner_literal = literals[0];
 
-        // TODO: Maybe this could start with a check whether clause is unit?
         const auto partner_assignment = formula.assignment(partner_literal);
         if (partner_literal.satisfied_by(partner_assignment)) {
+            affected_clause_indices[i].blocker = partner_literal;
             ++i;
             continue;
         }
 
         // Pos 0 and 1 are assumed to be watched literals, we don't have to check them again
-        const auto new_partner_candidates = literals | std::ranges::views::drop(2);
+        const auto replacement_candidates = literals | std::ranges::views::drop(2);
         const auto is_false = [&](const auto& l) { return formula.is_false(l); };
-        if (auto new_partner_it = std::ranges::find_if_not(new_partner_candidates, is_false);
-            new_partner_it != new_partner_candidates.end()) {
-            // Try to find a new literal to watch
+        if (auto replacement_it = std::ranges::find_if_not(replacement_candidates, is_false);
+            replacement_it != replacement_candidates.end()) {
+            // Try to find a new literal (replacement) to watch
 
             affected_clause_indices[i] = affected_clause_indices.back();
             affected_clause_indices.pop_back();
 
-            formula.watched_clauses(*new_partner_it).push_back(affected_clause_index);
-            std::swap(literals[1], *new_partner_it);
+            formula.watched_clauses(*replacement_it).push_back({affected_clause_index, partner_literal});
+            std::swap(literals[1], *replacement_it);
 
             VERIFY(!DimacsParser::impl::watched_clauses_contains_duplicates(formula));
 

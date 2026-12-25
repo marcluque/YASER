@@ -103,8 +103,8 @@ void Formula::delete_learnt_clauses() {
     }
 
     for (auto& watched_literal_clause_map : m_watched_literal_clause_map) {
-        std::erase_if(watched_literal_clause_map, [&](const auto clause_index) {
-            return is_clause_deleted(clause_index);
+        std::erase_if(watched_literal_clause_map, [&](const auto& e) {
+            return is_clause_deleted(e.clause);
         });
     }
 

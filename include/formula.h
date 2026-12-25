@@ -57,13 +57,28 @@ using VariableAssignmentIndexContainer = std::vector<std::size_t, noinit_allocat
 using VariableDecisionLevelContainer = std::vector<DecisionLevel, noinit_allocator<std::allocator<DecisionLevel>>>;
 using UnitClausesContainer = std::vector<ClauseIndexLiteralPair>;
 using UnitClauseMapContainer = std::vector<bool>;
-using LiteralPair = std::pair<Literal, Literal>;
-constexpr auto INVALID_LITERAL_PAIR = LiteralPair{INVALID_LITERAL, INVALID_LITERAL};
-using ClauseWatchedLiteralsMapContainer = std::vector<LiteralPair, noinit_allocator<std::allocator<LiteralPair>>>;
-using WatchList = std::vector<ClauseIndex>;
-using WatchedLiteralClauseMapContainer = std::vector<WatchList>;
 using ClausePriorityContainer = std::vector<int>;
 using LockedClauseMapContainer = std::vector<unsigned>;
+
+struct Watch {
+    ClauseIndex clause;
+    Literal blocker;
+};
+
+using WatchList = std::vector<Watch>;
+using WatchedLiteralClauseMapContainer = std::vector<WatchList>;
+
+template <>
+struct std::formatter<Watch> {
+    static constexpr auto parse(const std::format_parse_context& ctx) {
+        return ctx.begin();
+    }
+
+    static auto format(const Watch& e, std::format_context& ctx) {
+        return std::format_to(ctx.out(), "[clause={}, blocker={}]", e.clause, e.blocker);
+    }
+};
+
 
 struct LiteralRange {
     LiteralIndex start; // inclusive

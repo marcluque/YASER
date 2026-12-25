@@ -84,7 +84,7 @@ bool watched_clauses_contains_duplicates(const Formula& formula) {
             continue;
         }
 
-        auto sorted_clauses = clauses;
+        auto sorted_clauses = clauses | std::views::transform(&Watch::clause) | std::ranges::to<std::vector>();
         std::ranges::sort(sorted_clauses);
 
         if (const auto it = std::ranges::adjacent_find(sorted_clauses);
