@@ -20,8 +20,7 @@ Formula::Formula(const std::size_t num_variables, const std::size_t num_clauses)
 Formula::Formula(const std::size_t num_variables, const std::size_t num_clauses, const std::filesystem::path& certificate_path)
     : m_number_of_variables(num_variables), m_number_of_input_clauses(num_clauses), m_conflicting_clause(std::nullopt),
       m_decision_level(0), m_literal_ranges(num_clauses), m_assignment_map(num_variables + 1),
-      m_assignment_trail_index(num_variables + 1), m_variable_decision_level(num_variables + 1),
-      m_unit_clause_map(num_clauses), m_watched_literal_clause_map(2 * (num_variables + 1)), m_clause_priority(num_clauses),
+      m_assignment_trail_index(num_variables + 1), m_variable_decision_level(num_variables + 1), m_watched_literal_clause_map(2 * (num_variables + 1)), m_clause_priority(num_clauses),
       m_learnt_clause_limit(2'000), m_next_variable(num_variables + 1),
       m_locked_clause_map(num_clauses), m_clause_deleted(num_clauses),
       m_literal_block_distance(num_clauses), m_decision_level_seen_in_clause(num_variables + 1), m_variable_decay_factor(0.95), m_variable_increment_factor(1), m_polarity(num_variables + 1), m_variable_seen_in_conflict_analysis(num_variables + 1) {
@@ -48,7 +47,6 @@ void Formula::learn_clause(LiteralRange literal_range) {
     // Hence, we can simply add them already
     const auto literal_to_imply = m_literals[literal_range.start];
     m_unit_clauses.emplace_back(clause_index, literal_to_imply);
-    m_unit_clause_map.push_back(true);
 
     WatchedLiterals::add_clause_to_watch(*this, clause_index);
 
@@ -72,7 +70,6 @@ void Formula::learn_clause(LiteralRange literal_range) {
      }
      m_literal_block_distance.push_back(lbd);
 
-    VERIFY_EQ(m_unit_clause_map.size(), m_literal_ranges.size());
     VERIFY_EQ(m_clause_priority.size(), m_literal_ranges.size());
     VERIFY_EQ(m_locked_clause_map.size(), m_literal_ranges.size());
     DEBUG_LOG("Learnt clause c_{}: ({}) @ DL {}", clause_index.index, literal_range.clause(m_literals), m_decision_level);

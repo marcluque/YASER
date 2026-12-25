@@ -196,22 +196,6 @@ class Formula {
         }
     }
 
-    [[nodiscard]] UnitClauseMapContainer& unit_clause_map() {
-        return m_unit_clause_map;
-    }
-
-    [[nodiscard]] auto unit_clause(const std::size_t clause_index) {
-        return m_unit_clause_map[clause_index];
-    }
-
-    [[nodiscard]] auto unit_clause(const ClauseIndex clause_index) {
-        return m_unit_clause_map[clause_index.index];
-    }
-
-    [[nodiscard]] bool is_unit(const ClauseIndex clause_index) {
-        return m_unit_clause_map[clause_index.index];
-    }
-
     [[nodiscard]] AssignmentMapContainer& assignment_map() {
         return m_assignment_map;
     }
@@ -464,11 +448,6 @@ private:
     UnitClausesContainer m_unit_clauses;
 
     std::size_t m_propagated_count{0};
-
-    /**
-     * \brief
-     */
-    UnitClauseMapContainer m_unit_clause_map;
 
     /**
      * \brief

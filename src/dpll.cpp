@@ -114,7 +114,6 @@ bool run(Formula& formula) {
 
             // We have found a conflict, we can erase the currently stored unit clauses
             formula.unit_clauses().clear();
-            std::ranges::fill(formula.unit_clause_map(), false);
 
             const auto backtrack_level = ConflictResolution::analyze_conflict(formula);
             if (backtrack_level < 0) {
