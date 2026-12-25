@@ -62,7 +62,7 @@ void Formula::learn_clause(LiteralRange literal_range) {
     m_locked_clause_map.push_back(false);
 
      // Compute LBD
-     auto lbd = 0;
+     std::uint32_t lbd = 0;
      const auto marker = m_number_of_conflicts;
      for (const auto literal : literal_range.clause(m_literals)) {
          if (const auto dl = m_variable_decision_level[literal.index()];
