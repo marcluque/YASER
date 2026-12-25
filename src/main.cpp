@@ -5,6 +5,18 @@
 #include "dimacs_parser.h"
 #include "dpll.h"
 
+namespace {
+
+struct ThousandsSeparator final : std::numpunct<char> {
+protected:
+    [[nodiscard]] char do_thousands_sep() const override { return ','; }
+    [[nodiscard]] std::string do_grouping() const override { return "\3"; }
+};
+
+[[nodiscard]] std::string format_count(const std::size_t count) {
+    static const std::locale locale{std::locale::classic(), new ThousandsSeparator};
+    return std::format(locale, "{:L}", count);
+}
 
 [[nodiscard]] constexpr auto format_time_ns(const double nanoseconds) {
     if (nanoseconds < 1'000.0) {
@@ -23,12 +35,12 @@
 void print_solver_stats(Formula& formula) {
     std::print("\n============================[ Solver Statistics ]============================\n");
     std::println("|                                                                           |");
-    std::print("|  {:<27} {:>12}                                 |\n", "Variables:", formula.number_of_variables());
-    std::print("|  {:<27} {:>12}                                 |\n", "Clauses:", formula.number_of_input_clauses());
-    std::print("|  {:<27} {:>12}                                 |\n", "Conflicts:", formula.number_of_conflicts());
-    std::print("|  {:<27} {:>12}                                 |\n", "Decisions:", formula.number_of_decisions());
-    std::print("|  {:<27} {:>12}                                 |\n", "Propagations:", formula.number_of_propagations());
-    std::print("|  {:<27} {:>12}                                 |\n", "Deleted Clauses:", formula.number_of_deleted_clauses());
+    std::print("|  {:<27} {:>12}                                 |\n", "Variables:", format_count(formula.number_of_variables()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Clauses:", format_count(formula.number_of_input_clauses()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Conflicts:", format_count(formula.number_of_conflicts()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Decisions:", format_count(formula.number_of_decisions()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Propagations:", format_count(formula.number_of_propagations()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Deleted Clauses:", format_count(formula.number_of_deleted_clauses()));
     std::print("|  {:<27} {:>12}                                 |\n", "Parse time:", format_time_ns(formula.parse_time()));
     std::print("|  {:<27} {:>12}                                 |\n", "CPU time:", format_time_ns(formula.cpu_time()));
     std::println("|                                                                           |");
@@ -49,7 +61,9 @@ void print_assignment_trail(Formula& formula) {
 #endif
 }
 
-int main([[maybe_unused]] int _argc, char** argv) {
+} // namespace
+
+int main([[maybe_unused]] int argc, char** argv) {
     DEBUG_LOG("Input file {}", argv[1]);
     //parse_time
     const auto start_parse_time = std::chrono::high_resolution_clock::now();
