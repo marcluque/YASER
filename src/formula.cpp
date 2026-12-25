@@ -96,8 +96,8 @@ void Formula::delete_learnt_clauses() {
     };
 
     const auto number_to_delete = static_cast<std::ptrdiff_t>(deletion_candidates.size()) / 2;
-    const auto nth = deletion_candidates.begin() + number_to_delete;
-    std::ranges::nth_element(deletion_candidates, nth, is_worse_clause_score);
+    const auto kept_clause_it = deletion_candidates.begin() + number_to_delete;
+    std::ranges::nth_element(deletion_candidates, kept_clause_it, is_worse_clause_score);
 
     for (const auto [index] : deletion_candidates | std::ranges::views::take(number_to_delete)) {
         m_clause_watched_literals_map[index] = INVALID_LITERAL_PAIR;
