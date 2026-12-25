@@ -41,7 +41,7 @@ void Formula::learn_clause(LiteralRange literal_range) {
 
     m_literal_ranges.emplace_back(literal_range);
 
-    auto clause_index = ClauseIndex{m_literal_ranges.size() - 1};
+    auto clause_index = ClauseIndex{static_cast<std::uint32_t>(m_literal_ranges.size()) - 1};
 
     // We know clauses learnt after conflicts will be unit after backtracking by definition
     // Hence, we can simply add them already

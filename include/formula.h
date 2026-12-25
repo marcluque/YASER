@@ -407,9 +407,9 @@ private:
     /**
      * \brief
      */
-    std::size_t m_number_of_variables;
+    std::uint32_t m_number_of_variables;
 
-    std::size_t m_number_of_input_clauses;
+    std::uint32_t m_number_of_input_clauses;
 
     /**
      * \brief

@@ -59,13 +59,13 @@ struct std::formatter<Clause> {
 };
 
 struct ClauseIndex {
-    std::size_t index{};
+    std::uint32_t index{};
 
     [[nodiscard]] constexpr bool operator==(const ClauseIndex&) const = default;
 
     [[nodiscard]] constexpr auto operator<=>(const ClauseIndex&) const = default;
 };
-static_assert(sizeof(ClauseIndex) == sizeof(std::size_t));
+static_assert(sizeof(ClauseIndex) == sizeof(std::uint32_t));
 static_assert(std::is_trivially_copyable_v<ClauseIndex>);
 
 template <>
@@ -82,4 +82,4 @@ struct std::formatter<ClauseIndex> : std::formatter<std::size_t> {
     }
 };
 
-constexpr auto INVALID_CLAUSE = ClauseIndex{std::numeric_limits<std::size_t>::max()};
+constexpr auto INVALID_CLAUSE = ClauseIndex{std::numeric_limits<decltype(ClauseIndex{}.index)>::max()};

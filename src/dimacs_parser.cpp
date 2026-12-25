@@ -121,10 +121,10 @@ Formula parse_formula(std::istream& input_stream, const std::size_t size) {
     std::vector seen_variables(num_variables + 1, false);
 
     // Parse formula
-    std::size_t clause_end = 0;
-    std::size_t num_literals = 0;
+    std::uint32_t clause_end = 0;
+    std::uint32_t num_literals = 0;
     // +1 on buffer_it to skip newline character
-    for (std::size_t current_clause_index = 0; current_clause_index < num_clauses; ++current_clause_index, ++buffer_it) {
+    for (std::uint32_t current_clause_index = 0; current_clause_index < num_clauses; ++current_clause_index, ++buffer_it) {
         const std::size_t clause_start = clause_end;
         clause_end = parse_clause(formula, buffer_it, clause_start, seen_variables, last_seen_clause, current_clause_index + 1);
 
