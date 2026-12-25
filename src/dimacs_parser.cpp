@@ -139,8 +139,9 @@ Formula parse_formula(std::istream& input_stream, const std::size_t size) {
         if (literal_range.size() == 1) {
             formula.unit_clauses().emplace_back(current_clause_index, literal_range.clause(formula.literals()).literals.front());
             formula.unit_clause(current_clause_index) = true;
+        } else {
+            WatchedLiterals::add_clause_to_watch(formula, ClauseIndex{current_clause_index});
         }
-        WatchedLiterals::add_clause_to_watch(formula, ClauseIndex{current_clause_index});
     }
 
     formula.literals().resize(num_literals);

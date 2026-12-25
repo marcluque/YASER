@@ -50,8 +50,7 @@ void Formula::learn_clause(LiteralRange literal_range) {
     m_unit_clauses.emplace_back(clause_index, literal_to_imply);
     m_unit_clause_map.push_back(true);
 
-    // Starting watching clause
-    WatchedLiterals::add_learnt_conflict_clause_to_watch(*this, clause_index, literal_to_imply);
+    WatchedLiterals::add_clause_to_watch(*this, clause_index);
 
     // Start with priority 1
     m_clause_priority.push_back(1);

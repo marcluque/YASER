@@ -15,37 +15,16 @@
 namespace WatchedLiterals {
 
 void add_clause_to_watch(Formula& formula, const ClauseIndex clause_index) {
-    VERIFY_NE(formula.clause(clause_index).size(), 0);
+    const auto [literals] = formula.clause(clause_index);
+    VERIFY_NE(literals.size(), 0);
 
-    if (const auto [literals] = formula.clause(clause_index);
-        literals.size() == 1) {
-        // We set the second literal in the literal pair to an invalid one since we have a unit clause with only
-        // one literal. This will be checked for in the watched literals update function, so we do not use the
-        // invalid literal
-        formula.watched_clauses(literals[0]).push_back(clause_index);
-    } else {
-        formula.watched_clauses(literals[0]).push_back(clause_index);
-        formula.watched_clauses(literals[1]).push_back(clause_index);
-    }
-}
-
-void add_learnt_conflict_clause_to_watch(Formula& formula, const ClauseIndex clause_index, Literal literal_to_imply) {
-    const auto clause = formula.clause(clause_index);
-    VERIFY_NE(clause.size(), 0);
-    VERIFY_EQ(clause.literals[0], literal_to_imply);
-
-    if (clause.size() == 1) {
-        // We set the second literal in the literal pair to an invalid one since we have a unit clause with only
-        // one literal. This will be checked for in the watched literals update function, so we do not use the
-        // invalid literal
-        formula.watched_clauses(clause.literals[0]).push_back(clause_index);
-    } else {
-        const auto second_literal_to_watch = clause.literals[1];
-        formula.watched_clauses(literal_to_imply).push_back(clause_index);
-        formula.watched_clauses(second_literal_to_watch).push_back(clause_index);
+    // We don't watch unary clauses, bcp does them first at level 0, they never change their value
+    if (literals.size() == 1) {
+        return;
     }
 
-    VERIFY(!DimacsParser::impl::watched_clauses_contains_duplicates(formula));
+    formula.watched_clauses(literals[0]).push_back(clause_index);
+    formula.watched_clauses(literals[1]).push_back(clause_index);
 }
 
 void update(Formula& formula, const Literal negated_watched_literal) {

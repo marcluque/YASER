@@ -12,14 +12,6 @@ namespace WatchedLiterals {
 void add_clause_to_watch(Formula& formula, ClauseIndex clause_index);
 
 /**
- * @warning Assumes that `literal_to_imply` is at position 0
- * @param formula
- * @param clause_index
- * @param literal_to_imply
- */
-void add_learnt_conflict_clause_to_watch(Formula& formula, ClauseIndex clause_index, Literal literal_to_imply);
-
-/**
  * \brief
  * \param formula
  * \param negated_watched_literal
