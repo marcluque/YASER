@@ -1,5 +1,7 @@
 #include <cstdlib>
 #include <format>
+#include <locale>
+
 #include "log.h"
 #include "formula.h"
 #include "dimacs_parser.h"
