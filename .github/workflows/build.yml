@@ -9,12 +9,13 @@ jobs:
     name: ${{ matrix.os }} ${{ matrix.build_type }}
 
     strategy:
+      fail-fast: false
       matrix:
         os: [ ubuntu-24.04, ubuntu-24.04-arm, macos-15]
         build_type: [Debug, ASAN, MSAN, UBSAN, Release]
         exclude:
           - os: macos-15
-            build_type: MSAN # MSAN is not supported on aarch64 mac
+            build_type: MSAN # MSAN is not supported on aarch64 Mac
 
     runs-on: ${{ matrix.os }}
 
