@@ -21,10 +21,10 @@ Formula::Formula(const std::size_t num_variables, const std::size_t num_clauses,
     : m_number_of_variables(num_variables), m_number_of_input_clauses(num_clauses), m_conflicting_clause(std::nullopt),
       m_decision_level(0), m_literal_ranges(num_clauses), m_assignment_map(num_variables + 1),
       m_assignment_trail_index(num_variables + 1), m_variable_decision_level(num_variables + 1),
-      m_unit_clause_map(num_clauses), m_clause_watched_literals_map(num_clauses), m_watched_literal_clause_map(2 * (num_variables + 1)), m_clause_priority(num_clauses),
+      m_unit_clause_map(num_clauses), m_watched_literal_clause_map(2 * (num_variables + 1)), m_clause_priority(num_clauses),
       m_learnt_clause_limit(2'000), m_next_variable(num_variables + 1),
-      m_locked_clause_map(num_clauses), m_literal_block_distance(num_clauses),
-      m_decision_level_seen_in_clause(num_variables + 1), m_variable_decay_factor(0.95), m_variable_increment_factor(1), m_polarity(num_variables + 1), m_variable_seen_in_conflict_analysis(num_variables + 1) {
+      m_locked_clause_map(num_clauses), m_clause_deleted(num_clauses),
+      m_literal_block_distance(num_clauses), m_decision_level_seen_in_clause(num_variables + 1), m_variable_decay_factor(0.95), m_variable_increment_factor(1), m_polarity(num_variables + 1), m_variable_seen_in_conflict_analysis(num_variables + 1) {
     if (!certificate_path.empty()) {
         m_certificate_output_stream.open(certificate_path, std::ios::out | std::ios::trunc);
     }
@@ -41,7 +41,6 @@ void Formula::learn_clause(LiteralRange literal_range) {
 #endif
 
     m_literal_ranges.emplace_back(literal_range);
-    m_clause_watched_literals_map.emplace_back(INVALID_LITERAL_PAIR);
 
     auto clause_index = ClauseIndex{m_literal_ranges.size() - 1};
 
@@ -60,6 +59,7 @@ void Formula::learn_clause(LiteralRange literal_range) {
     // We keep it as false for now: this clause is asserting so it will be used as reason for a propagation
     // and automatically be locked
     m_locked_clause_map.push_back(false);
+    m_clause_deleted.push_back(false);
 
      // Compute LBD
      std::uint32_t lbd = 0;
@@ -75,7 +75,6 @@ void Formula::learn_clause(LiteralRange literal_range) {
 
     VERIFY_EQ(m_unit_clause_map.size(), m_literal_ranges.size());
     VERIFY_EQ(m_clause_priority.size(), m_literal_ranges.size());
-    VERIFY_EQ(m_clause_watched_literals_map.size(), m_literal_ranges.size());
     VERIFY_EQ(m_locked_clause_map.size(), m_literal_ranges.size());
     DEBUG_LOG("Learnt clause c_{}: ({}) @ DL {}", clause_index.index, literal_range.clause(m_literals), m_decision_level);
 }
@@ -84,7 +83,7 @@ void Formula::delete_learnt_clauses() {
     std::vector<ClauseIndex> deletion_candidates;
     for (const auto clause_index : std::views::iota(m_number_of_input_clauses, number_of_clauses())) {
         if (!is_clause_locked({clause_index})
-            && m_clause_watched_literals_map[clause_index] != INVALID_LITERAL_PAIR
+            && !is_clause_deleted({clause_index})
             && m_literal_block_distance[clause_index] > 2) {
             deletion_candidates.push_back({clause_index});
         }
@@ -99,17 +98,17 @@ void Formula::delete_learnt_clauses() {
     const auto kept_clause_it = deletion_candidates.begin() + number_to_delete;
     std::ranges::nth_element(deletion_candidates, kept_clause_it, is_worse_clause_score);
 
-    for (const auto [index] : deletion_candidates | std::ranges::views::take(number_to_delete)) {
-        m_clause_watched_literals_map[index] = INVALID_LITERAL_PAIR;
+    for (const auto clause_index : deletion_candidates | std::ranges::views::take(number_to_delete)) {
+        mark_clause_deleted(clause_index);
 #ifdef YASER_CERTIFICATE
-        const auto clause_dimacs_format = m_literal_ranges[index].clause(m_literals).dimacs();
+        const auto clause_dimacs_format = m_literal_ranges[clause_index.index].clause(m_literals).dimacs();
         m_certificate_output_stream << "d " << clause_dimacs_format << '\n';
 #endif
     }
 
     for (auto& watched_literal_clause_map : m_watched_literal_clause_map) {
         std::erase_if(watched_literal_clause_map, [&](const auto clause_index) {
-            return m_clause_watched_literals_map[clause_index.index] == INVALID_LITERAL_PAIR;
+            return is_clause_deleted(clause_index);
         });
     }
 

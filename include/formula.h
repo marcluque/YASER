@@ -212,14 +212,6 @@ class Formula {
         return m_unit_clause_map[clause_index.index];
     }
 
-    [[nodiscard]] ClauseWatchedLiteralsMapContainer& clause_watched_literals_map() {
-        return m_clause_watched_literals_map;
-    }
-
-    [[nodiscard]] LiteralPair& watched_literals(const ClauseIndex clause_index) {
-        return m_clause_watched_literals_map[clause_index.index];
-    }
-
     [[nodiscard]] AssignmentMapContainer& assignment_map() {
         return m_assignment_map;
     }
@@ -328,8 +320,16 @@ class Formula {
         return m_locked_clause_map[clause_index.index];
     }
 
-    [[nodiscard]] bool is_clause_locked(const ClauseIndex clause_index) const {
+    [[nodiscard]] auto is_clause_locked(const ClauseIndex clause_index) const {
         return m_locked_clause_map[clause_index.index] != 0;
+    }
+
+    [[nodiscard]] auto is_clause_deleted(const ClauseIndex clause_index) const {
+        return m_clause_deleted[clause_index.index];
+    }
+
+    void mark_clause_deleted(const ClauseIndex clause_index) {
+        m_clause_deleted[clause_index.index] = true;
     }
 
     [[nodiscard]] LiteralRangeContainer& literal_ranges() {
@@ -473,11 +473,6 @@ private:
     /**
      * \brief
      */
-    ClauseWatchedLiteralsMapContainer m_clause_watched_literals_map;
-
-    /**
-     * \brief
-     */
     WatchedLiteralClauseMapContainer m_watched_literal_clause_map;
 
     /**
@@ -504,6 +499,8 @@ private:
      * \brief
      */
     LockedClauseMapContainer m_locked_clause_map;
+
+    std::vector<bool> m_clause_deleted;
 
     // TODO: shrink this, since only learned clauses go into it
     std::vector<std::uint32_t> m_literal_block_distance;
