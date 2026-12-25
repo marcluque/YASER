@@ -9,12 +9,14 @@
 
 #if YASER_DEBUG
 #include "clause.h"
+#include "dimacs_parser.h"
 #endif
 
 namespace WatchedLiterals {
 
 void add_clause_to_watch(Formula& formula, const ClauseIndex clause_index) {
-    VERIFY_NE(literals.size(), 0);
+    VERIFY_NE(formula.clause(clause_index).size(), 0);
+
     if (const auto [literals] = formula.clause(clause_index);
         literals.size() == 1) {
         // We set the second literal in the literal pair to an invalid one since we have a unit clause with only
@@ -60,9 +62,7 @@ void update(Formula& formula, const Literal negated_watched_literal) {
         const auto literals = formula.literals(formula.literal_range(affected_clause_index));
 
         VERIFY_GE(literals.size(), 2);
-        VERIFY(first_watched_literal == negated_watched_literal || second_watched_literal == negated_watched_literal);
-        VERIFY((first_watched_literal == literals[0] && second_watched_literal == literals[1])
-            || (first_watched_literal == literals[1] && second_watched_literal == literals[0]));
+        VERIFY(literals[0] == negated_watched_literal || literals[1] == negated_watched_literal);
 
         if (literals[0] == negated_watched_literal) {
             std::swap(literals[0], literals[1]);
