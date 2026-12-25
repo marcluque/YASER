@@ -131,6 +131,12 @@ bool run(Formula& formula) {
 
             formula.variable_increment_factor() *= 1 / formula.variable_decay_factor();
         } else {
+            // TODO: change the periodicity
+            if (formula.number_of_learnt_clauses() > formula.learnt_clause_limit()) {
+                DEBUG_LOG("Current number of learnt clauses {} exceeds learnt clauses limit {}", formula.number_of_learnt_clauses(), formula.learnt_clause_limit());
+                formula.delete_learnt_clauses();
+            }
+
             if (!impl::decide(formula)) {
                 // No more variables to assign and no conflict -> SAT
                 return true;

@@ -130,7 +130,6 @@ Formula parse_formula(std::istream& input_stream, const std::size_t size) {
 
         auto& literal_range = formula.literal_range(current_clause_index);
         literal_range = {.start = clause_start, .end = clause_end};
-        formula.clause_activity().emplace(0, current_clause_index);
 
         VERIFY_GT(literal_range.size(), 0);
 

@@ -1,8 +1,9 @@
 #include <unordered_set>
 #include <algorithm>
 #include <ranges>
-#include "formula.h"
+#include <tuple>
 
+#include "formula.h"
 #include "clause.h"
 #include "log.h"
 #include "verify.h"
@@ -21,93 +22,18 @@ Formula::Formula(const std::size_t num_variables, const std::size_t num_clauses,
       m_decision_level(0), m_literal_ranges(num_clauses), m_assignment_map(num_variables + 1),
       m_assignment_trail_index(num_variables + 1), m_variable_decision_level(num_variables + 1),
       m_unit_clause_map(num_clauses), m_clause_watched_literals_map(num_clauses), m_watched_literal_clause_map(2 * (num_variables + 1)), m_clause_priority(num_clauses),
-      m_learned_clause_limit(num_clauses * 100), m_next_variable(num_variables + 1),
-      m_locked_clause_map(num_clauses), m_variable_decay_factor(0.95),
-      m_variable_increment_factor(1), m_polarity(num_variables + 1), m_variable_seen_in_conflict_analysis(num_variables + 1) {
+      m_learnt_clause_limit(2'000), m_next_variable(num_variables + 1),
+      m_locked_clause_map(num_clauses), m_literal_block_distance(num_clauses),
+      m_decision_level_seen_in_clause(num_variables + 1), m_variable_decay_factor(0.95), m_variable_increment_factor(1), m_polarity(num_variables + 1), m_variable_seen_in_conflict_analysis(num_variables + 1) {
     if (!certificate_path.empty()) {
         m_certificate_output_stream.open(certificate_path, std::ios::out | std::ios::trunc);
     }
     DEBUG_LOG("Using certificate path {}", certificate_path.string());
-    DEBUG_LOG("Number of allowed learned clauses: {}", m_learned_clause_limit);
-}
-
-std::optional<ClauseIndex> Formula::impl::delete_clause(Formula& f) {
-    // TODO: Remove all learnt, unlocked clauses
-    // Find least active (lowest priority) clause that is a learnt clause and is not locked
-    const auto clause_activity_it = std::find_if(
-        f.m_clause_activity.rbegin(),
-        f.m_clause_activity.rend(),
-        [&](const auto& pair) {
-            const ClauseIndex clause_index = pair.second;
-            return clause_index >= ClauseIndex{f.m_number_of_input_clauses} && f.m_locked_clause_map[clause_index.index] == 0 &&
-                   clause_index != f.m_conflicting_clause;
-        }
-    );
-
-    if (clause_activity_it == f.m_clause_activity.rend()) {
-        WARNING_LOG("No removable clause found — all clauses are locked");
-        return std::nullopt;
-    }
-
-    f.m_number_of_deleted_clauses += 1;
-
-    // Convert reverse_iterator to normal iterator for erase
-    const auto forward_it = std::next(clause_activity_it).base();
-    auto least_active_clause_index = forward_it->second;
-
-#ifdef YASER_CERTIFICATE
-    const auto clause_dimacs_format = f.literal_range(least_active_clause_index.index).clause(f.literals()).dimacs();
-    f.m_certificate_output_stream << "d " << clause_dimacs_format << '\n';
-#endif
-
-    // 1. Stop tracking activity
-    f.m_clause_activity.erase(forward_it);
-
-    // NOTE: the following operations would change the formula contains in a way that affects indexing,
-    // there's no harm in not erasing them other than thrashing/wasting memory. A good approach might be
-    // reusing the spots for learning clauses
-    //f.m_literals.erase(least_active_clause.begin(), least_active_clause.end());
-    //f.m_clauses.erase(f.m_clauses.begin() + least_active_clause_index);
-    //f.m_unit_clause_map.erase(f.m_unit_clause_map.begin() + least_active_clause_index);
-    //f.m_clause_priority.erase(f.m_clause_priority.begin() + least_active_clause_index);
-
-    // 1. Remove mapping of clause -> Pair(WatchedLiteral1, WatchedLiteral2)
-    const auto [first_watched_literal, second_watched_literal] = f.m_clause_watched_literals_map[least_active_clause_index.index];
-    VERIFY_NE(first_watched_literal, INVALID_LITERAL);
-    VERIFY_NE(second_watched_literal, INVALID_LITERAL);
-    f.m_clause_watched_literals_map[least_active_clause_index.index] = INVALID_LITERAL_PAIR;
-
-    const auto remove_watched_clause = [&](const auto literal) {
-        auto& watched_clauses = f.watched_clauses(literal);
-        const auto it = std::ranges::find(watched_clauses, least_active_clause_index);
-        VERIFY_NE(it, watched_clauses.end());
-        *it = watched_clauses.back();
-        watched_clauses.pop_back();
-    };
-
-    // 2. Remove mapping of WatchedLiteral1 -> clause
-    remove_watched_clause(first_watched_literal);
-    // 3. Remove mapping of WatchedLiteral2 -> clause
-    remove_watched_clause(second_watched_literal);
-
-    // We don't need to wipe this clause from the set of unit clauses because we just resolved a conflict,
-    // also the set of unit clauses should be empty now (see assert that len(unit_clauses) == 0)
-
-    return least_active_clause_index;
+    DEBUG_LOG("Number of allowed learned clauses: {}", m_learnt_clause_limit);
 }
 
 void Formula::learn_clause(LiteralRange literal_range) {
     VERIFY_EQ(m_unit_clauses.size(), 0);
-
-    // Check if we will be over the limit of allowed learned clauses,
-    // if so, we drop the clause with the least activity/priority (that is not locked)
-    if (m_literal_ranges.size() >= m_learned_clause_limit) {
-        DEBUG_LOG("Current number of learnt clauses {} exceeds learnt clauses limit {}", m_literal_ranges.size(), m_learned_clause_limit);
-        if (const auto least_active_clause_index = impl::delete_clause(*this);
-            least_active_clause_index) {
-            DEBUG_LOG("Deleted clause c_{}: ({})", least_active_clause_index->index, m_literal_ranges[least_active_clause_index.value().index].clause(m_literals));
-        }
-    }
 
 #ifdef YASER_CERTIFICATE
     const auto clause_dimacs_format = literal_range.clause(m_literals).dimacs();
@@ -130,17 +56,66 @@ void Formula::learn_clause(LiteralRange literal_range) {
 
     // Start with priority 1
     m_clause_priority.push_back(1);
-    m_clause_activity.emplace(clause_priority(clause_index), clause_index);
 
     // We keep it as false for now: this clause is asserting so it will be used as reason for a propagation
     // and automatically be locked
     m_locked_clause_map.push_back(false);
+
+     // Compute LBD
+     auto lbd = 0;
+     const auto marker = m_number_of_conflicts;
+     for (const auto literal : literal_range.clause(m_literals)) {
+         if (const auto dl = m_variable_decision_level[literal.index()];
+             m_decision_level_seen_in_clause[dl] != marker) {
+             ++lbd;
+             m_decision_level_seen_in_clause[dl] = marker;
+         }
+     }
+     m_literal_block_distance.push_back(lbd);
 
     VERIFY_EQ(m_unit_clause_map.size(), m_literal_ranges.size());
     VERIFY_EQ(m_clause_priority.size(), m_literal_ranges.size());
     VERIFY_EQ(m_clause_watched_literals_map.size(), m_literal_ranges.size());
     VERIFY_EQ(m_locked_clause_map.size(), m_literal_ranges.size());
     DEBUG_LOG("Learnt clause c_{}: ({}) @ DL {}", clause_index.index, literal_range.clause(m_literals), m_decision_level);
+}
+
+void Formula::delete_learnt_clauses() {
+    std::vector<ClauseIndex> deletion_candidates;
+    for (const auto clause_index : std::views::iota(m_number_of_input_clauses, number_of_clauses())) {
+        if (!is_clause_locked({clause_index})
+            && m_clause_watched_literals_map[clause_index] != INVALID_LITERAL_PAIR
+            && m_literal_block_distance[clause_index] > 2) {
+            deletion_candidates.push_back({clause_index});
+        }
+    }
+
+    const auto is_worse_clause_score = [&](const auto& a, const auto& b) {
+        return std::make_tuple(m_literal_block_distance[a.index], -clause_priority(a), b.index)
+               > std::make_tuple(m_literal_block_distance[b.index], -clause_priority(b), a.index);
+    };
+
+    const auto number_to_delete = static_cast<std::ptrdiff_t>(deletion_candidates.size()) / 2;
+    const auto nth = deletion_candidates.begin() + number_to_delete;
+    std::ranges::nth_element(deletion_candidates, nth, is_worse_clause_score);
+
+    for (const auto [index] : deletion_candidates | std::ranges::views::take(number_to_delete)) {
+        m_clause_watched_literals_map[index] = INVALID_LITERAL_PAIR;
+#ifdef YASER_CERTIFICATE
+        const auto clause_dimacs_format = m_literal_ranges[index].clause(m_literals).dimacs();
+        m_certificate_output_stream << "d " << clause_dimacs_format << '\n';
+#endif
+    }
+
+    for (auto& watched_literal_clause_map : m_watched_literal_clause_map) {
+        std::erase_if(watched_literal_clause_map, [&](const auto clause_index) {
+            return m_clause_watched_literals_map[clause_index.index] == INVALID_LITERAL_PAIR;
+        });
+    }
+
+     m_number_of_deleted_clauses += number_to_delete;
+
+     m_learnt_clause_limit = number_of_learnt_clauses() + 1'000;
 }
 
 bool Formula::is_assignment_trail_valid() {

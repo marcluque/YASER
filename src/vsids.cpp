@@ -20,18 +20,9 @@ void update_variable_priority(Formula& formula, const Variable variable) {
     }
 }
 
-void update_clause_priority(Formula& formula, ClauseIndex clause_index) {
+void update_clause_priority(Formula& formula, const ClauseIndex clause_index) {
     // TODO: Periodically divide by factor
-
-    auto priority = formula.clause_priority(clause_index);
-    const auto it = formula.clause_activity().find({priority, clause_index});
-    VERIFY_NE(it, formula.clause_activity().end());
-
-    formula.clause_activity().erase(it);
-
     ++formula.clause_priority(clause_index);
-    // Emplace with hint (= iterator where element was erased)
-    formula.clause_activity().emplace(formula.clause_priority(clause_index), clause_index);
 }
 
 } // namespace VSIDS

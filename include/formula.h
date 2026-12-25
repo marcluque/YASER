@@ -6,7 +6,6 @@
 #include <optional>
 #include <filesystem>
 #include <fstream>
-#include <set>
 #include <format>
 
 #include "literal.h"
@@ -50,7 +49,6 @@
  * - SAT clause set: unordered_set<Clause>
  */
 using LiteralIndex            = std::size_t;
-using PriorityClauseIndexPair = std::pair<int, ClauseIndex>;
 using ClauseIndexLiteralPair  = std::pair<ClauseIndex, Literal>;
 using DecisionLevel           = std::ptrdiff_t; // We need -1 to indicate "conflicting" decision level
 using LiteralsContainer       = std::vector<Literal, noinit_allocator<std::allocator<Literal>>>;
@@ -109,62 +107,21 @@ using AssignmentTrailContainer = std::vector<Assignment, noinit_allocator<std::a
 
 using NextVariableContainer = MaxHeap;
 
-/**
- * \brief
- */
-struct ComparePriorityClauseIndexPair {
-    using is_transparent = void;
-
-    bool operator()(const PriorityClauseIndexPair& a, const PriorityClauseIndexPair& b) const {
-        return std::tie(a.first, a.second) > std::tie(b.first, b.second);
-    }
-};
-
-using ClauseActivityContainer = std::set<PriorityClauseIndexPair, ComparePriorityClauseIndexPair>;
-
 class Formula {
-    struct impl {
-        static std::optional<ClauseIndex> delete_clause(Formula& f);
-    };
-
   public:
     Formula(std::size_t num_variables, std::size_t num_clauses);
     Formula(std::size_t num_variables, std::size_t num_clauses, const std::filesystem::path& certificate_path);
 
-    /**
-     *
-     *
-     * @param i
-     * @return
-     */
     [[nodiscard]] Literal& literal(const std::size_t i) {
-#ifdef YASER_DEBUG
-        return m_literals.at(i); // Allow range checks
-#else
         return m_literals[i];
-#endif
     }
 
-    /**
-     *
-     *
-     * @param i
-     * @return
-     */
     [[nodiscard]] LiteralRange& literal_range(const std::size_t i) {
-#ifdef YASER_DEBUG
-        return m_literal_ranges.at(i); // Allow range checks
-#else
         return m_literal_ranges[i];
-#endif
     }
 
     [[nodiscard]] LiteralRange& literal_range(const ClauseIndex clause_index) {
-        #ifdef YASER_DEBUG
-        return m_literal_ranges.at(clause_index.index); // Allow range checks
-        #else
         return m_literal_ranges[clause_index.index];
-        #endif
     }
 
     [[nodiscard]] Clause clause(const ClauseIndex clause_index) {
@@ -174,14 +131,24 @@ class Formula {
 
     void learn_clause(LiteralRange literal_range);
 
+    void delete_learnt_clauses();
+
     bool is_assignment_trail_valid();
 
-    [[nodiscard]] std::size_t number_of_variables() const {
+    [[nodiscard]] auto number_of_variables() const {
         return m_number_of_variables;
     }
 
-    [[nodiscard]] std::size_t number_of_input_clauses() const {
+    [[nodiscard]] auto number_of_input_clauses() const {
         return m_number_of_input_clauses;
+    }
+
+    [[nodiscard]] auto number_of_clauses() const {
+        return m_literal_ranges.size();
+    }
+
+    [[nodiscard]] auto number_of_learnt_clauses() const {
+        return m_number_of_conflicts - m_number_of_deleted_clauses;
     }
 
     [[nodiscard]] AssignmentTrailContainer& assignment_trail() {
@@ -285,20 +252,20 @@ class Formula {
         return m_variable_decision_level;
     }
 
-    void update_decision_level(const Literal literal, DecisionLevel decision_level) {
+    void update_decision_level(const Literal literal, const DecisionLevel decision_level) {
         m_variable_decision_level[literal.index()] = decision_level;
     }
 
-    [[nodiscard]] int& clause_priority(const ClauseIndex clause_index) {
-#ifdef YASER_DEBUG
-        return m_clause_priority.at(clause_index.index); // Allow range checks
-#else
+    [[nodiscard]] auto& clause_priority(const ClauseIndex clause_index) {
         return m_clause_priority[clause_index.index];
-#endif
     }
 
-    [[nodiscard]] std::size_t& learned_clause_limit() {
-        return m_learned_clause_limit;
+    [[nodiscard]] auto clause_priority(const ClauseIndex clause_index) const {
+        return m_clause_priority[clause_index.index];
+    }
+
+    [[nodiscard]] std::size_t& learnt_clause_limit() {
+        return m_learnt_clause_limit;
     }
 
     [[nodiscard]] WatchedLiteralClauseMapContainer& watched_literal_clause_map() {
@@ -309,9 +276,6 @@ class Formula {
         return m_watched_literal_clause_map;
     }
 
-    /**
-     *
-     */
     [[nodiscard]] static constexpr std::size_t watched_literal_index(const Literal literal) noexcept {
         return 2 * (literal.index() - 1) + (literal.positive() ? 0 : 1);
     }
@@ -348,10 +312,6 @@ class Formula {
         return m_next_variable;
     }
 
-    [[nodiscard]] ClauseActivityContainer& clause_activity() {
-        return m_clause_activity;
-    }
-
     [[nodiscard]] LockedClauseMapContainer& locked_clause_map() {
         return m_locked_clause_map;
     }
@@ -362,6 +322,10 @@ class Formula {
 
     [[nodiscard]] const unsigned& locked_clause(const ClauseIndex clause_index) const {
         return m_locked_clause_map[clause_index.index];
+    }
+
+    [[nodiscard]] bool is_clause_locked(const ClauseIndex clause_index) const {
+        return m_locked_clause_map[clause_index.index] != 0;
     }
 
     [[nodiscard]] LiteralRangeContainer& literal_ranges() {
@@ -412,7 +376,31 @@ class Formula {
         return m_variable_seen_in_conflict_analysis;
     }
 
-  private:
+    [[nodiscard]] std::vector<std::uint32_t>& literal_block_distance() {
+        return m_literal_block_distance;
+    }
+
+    [[nodiscard]] std::uint32_t& literal_block_distance(const ClauseIndex clause_index) {
+        return m_literal_block_distance[clause_index.index];
+    }
+
+    [[nodiscard]] const std::uint32_t& literal_block_distance(const ClauseIndex clause_index) const {
+        return m_literal_block_distance[clause_index.index];
+    }
+
+    [[nodiscard]] std::vector<std::uint32_t>& decision_level_seen_in_clause() {
+        return m_decision_level_seen_in_clause;
+    }
+
+    [[nodiscard]] std::uint32_t& decision_level_seen_in_clause(const DecisionLevel decision_level) {
+        return m_decision_level_seen_in_clause[decision_level];
+    }
+
+    [[nodiscard]] const std::uint32_t& decision_level_seen_in_clause(const DecisionLevel decision_level) const {
+        return m_decision_level_seen_in_clause[decision_level];
+    }
+
+private:
     /**
      * \brief
      */
@@ -501,7 +489,7 @@ class Formula {
      *
      * The limit is increased with each restart of the solver.
      */
-    std::size_t m_learned_clause_limit;
+    std::size_t m_learnt_clause_limit;
 
     /**
      * \brief
@@ -509,17 +497,14 @@ class Formula {
     NextVariableContainer m_next_variable;
 
     /**
-     * \brief Orders pairs for (ClausePriority, ClauseIndex) according to ClausePriority
-     *
-     * TODO: Currently, this contains problem input clauses, it doesn't necessarily have to do that,
-     * it could improve performance to only track learnt clauses
-     */
-    ClauseActivityContainer m_clause_activity;
-
-    /**
      * \brief
      */
     LockedClauseMapContainer m_locked_clause_map;
+
+    // TODO: shrink this, since only learned clauses go into it
+    std::vector<std::uint32_t> m_literal_block_distance;
+
+    std::vector<std::uint32_t> m_decision_level_seen_in_clause;
 
     std::ofstream m_certificate_output_stream;
 
