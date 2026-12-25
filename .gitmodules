@@ -10,3 +10,6 @@
 [submodule "extern/google/googletest"]
 	path = extern/google/googletest
 	url = https://github.com/google/googletest.git
+[submodule "extern/drat-trim"]
+	path = extern/drat-trim
+	url = https://github.com/marijnheule/drat-trim.git

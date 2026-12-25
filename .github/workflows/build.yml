@@ -93,8 +93,7 @@ jobs:
       - name: Verify certificates
         if: ${{!(matrix.os == 'ubuntu-24.04-arm' && matrix.build_type == 'ASAN') && matrix.build_type != 'Debug'}}
         run: |
-          curl -fsSL https://raw.githubusercontent.com/marijnheule/drat-trim/2e3b2dc0ecf938addbd779d42877b6ed69d9a985/drat-trim.c -o drat-trim.c
-          gcc -O3 -o drat-trim drat-trim.c
+          gcc -O3 -o drat-trim extern/drat-trim/drat-trim.c
 
           set -e
 
