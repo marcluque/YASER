@@ -4,20 +4,6 @@
 
 namespace WatchedLiterals {
 
-namespace impl {
-
-/**
- * \brief
- * \param formula
- * \param clause_index
- * \param old_partner_literal
- * \param current_partner_literal
- * \return
- */
-std::optional<Literal> find_new_partner_literal(Formula& formula, ClauseIndex clause_index,
-                                                Literal old_partner_literal, Literal current_partner_literal);
-} // namespace impl
-
 /**
  * @warning Invariant: watched literals are at positions 0 and 1 in clause
  * \param formula

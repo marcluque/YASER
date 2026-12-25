@@ -13,27 +13,6 @@
 
 namespace WatchedLiterals {
 
-namespace impl {
-
-std::optional<Literal> find_new_partner_literal(Formula& formula, const ClauseIndex clause_index,
-                                                const Literal old_partner_literal,
-                                                const Literal current_partner_literal) {
-    for (const auto clauses = formula.clause(clause_index);
-         const auto& literal : clauses.literals) {
-        const auto value = formula.assignment(literal);
-        if (literal.satisfied_by(value)) {
-            return current_partner_literal;
-        }
-        if (literal != old_partner_literal && literal != current_partner_literal && value == Value::UNASSIGNED) {
-            return literal;
-        }
-    }
-
-    return std::nullopt;
-}
-
-} // namespace impl
-
 void add_clause_to_watch(Formula& formula, const ClauseIndex clause_index) {
     VERIFY_NE(literals.size(), 0);
     if (const auto [literals] = formula.clause(clause_index);
@@ -81,7 +60,7 @@ void update(Formula& formula, const Literal negated_watched_literal) {
     for (std::size_t i = 0; i < affected_clause_indices.size();) {
         const auto affected_clause_index = affected_clause_indices[i];
         // Find partner literal of `negated_watched_literal`
-        const auto [first_watched_literal, second_watched_literal] = formula.watched_literals(affected_clause_index);
+        [[maybe_unused]] const auto [first_watched_literal, second_watched_literal] = formula.watched_literals(affected_clause_index);
         VERIFY_NE(first_watched_literal, INVALID_LITERAL);
 
         // Handle unit clauses which have only one watched literal
@@ -91,9 +70,16 @@ void update(Formula& formula, const Literal negated_watched_literal) {
             return;
         }
 
-        VERIFY(first_watched_literal == negated_watched_literal || second_watched_literal == negated_watched_literal);
+        const auto literals = formula.literals(formula.literal_range(affected_clause_index));
 
-        const auto partner_literal = first_watched_literal == negated_watched_literal ? second_watched_literal : first_watched_literal;
+        VERIFY(first_watched_literal == negated_watched_literal || second_watched_literal == negated_watched_literal);
+        VERIFY((first_watched_literal == literals[0] && second_watched_literal == literals[1])
+            || (first_watched_literal == literals[1] && second_watched_literal == literals[0]));
+
+        if (literals[0] == negated_watched_literal) {
+            std::swap(literals[0], literals[1]);
+        }
+        const auto partner_literal = literals[0];
 
         // TODO: Maybe this could start with a check whether clause is unit?
         const auto partner_assignment = formula.assignment(partner_literal);
@@ -102,52 +88,35 @@ void update(Formula& formula, const Literal negated_watched_literal) {
             continue;
         }
 
-        if (auto new_partner_literal = impl::find_new_partner_literal(formula, affected_clause_index, negated_watched_literal, partner_literal);
-            new_partner_literal) {
+        // Pos 0 and 1 are assumed to be watched literals, we don't have to check them again
+        const auto new_partner_candidates = literals | std::ranges::views::drop(2);
+        const auto is_false = [&](const auto& l) { return formula.is_false(l); };
+        if (auto new_partner_it = std::ranges::find_if_not(new_partner_candidates, is_false);
+            new_partner_it != new_partner_candidates.end()) {
             // Try to find a new literal to watch
 
-            // If the new literal happens to be satisfied, we are done
-            if (new_partner_literal == partner_literal) {
-                ++i;
-                continue;
-            }
-
-            // Remove mapping of negated_watched_literal -> clause
             affected_clause_indices[i] = affected_clause_indices.back();
             affected_clause_indices.pop_back();
 
-            formula.watched_literals(affected_clause_index) = {*new_partner_literal, partner_literal};
-            formula.watched_clauses(*new_partner_literal).push_back(affected_clause_index);
-            VERIFY(!DimacsParser::impl::watched_clauses_contains_duplicates(formula));
-            continue;
-        } else if (partner_assignment == Value::UNASSIGNED) {
-            // Swap implied literal to 0th position in clause (assumption by conflict analysis)
-            if (const auto clause_start_index = formula.literal_range(affected_clause_index).start;
-                formula.literal(clause_start_index) != partner_literal) {
-                // TODO: fix this
-                auto clause = formula.clause(affected_clause_index);
-                if (auto it = std::ranges::find(clause, partner_literal); it != clause.end()) {
-                    const auto partner_index = clause_start_index + std::distance(clause.begin(), it);
-                    std::swap(formula.literal(clause_start_index), formula.literal(partner_index));
-                }
-            }
+            formula.watched_literals(affected_clause_index) = {*new_partner_it, partner_literal};
+            formula.watched_clauses(*new_partner_it).push_back(affected_clause_index);
+            std::swap(literals[1], *new_partner_it);
 
+            VERIFY(!DimacsParser::impl::watched_clauses_contains_duplicates(formula));
+
+            continue;
+        }
+
+        if (partner_assignment == Value::UNASSIGNED) {
             // Clause is unit, partner_literal is unassigned
             formula.enqueue(partner_literal, affected_clause_index);
-        } else if (!partner_literal.satisfied_by(partner_assignment)) {
-            auto clause = formula.clause(affected_clause_index);
-            // Swap implied literal to 0th position in clause (assumption by conflict analysis)
-            if (const auto clause_start_index = formula.literal_range(affected_clause_index).start;
-                formula.literal(clause_start_index) != negated_watched_literal) {
-                // TODO: fix this
-                if (const auto it = std::ranges::find(clause, negated_watched_literal); it != clause.end()) {
-                    const auto negated_watched_literal_index = clause_start_index + std::distance(clause.begin(), it);
-                    std::swap(formula.literal(clause_start_index), formula.literal(negated_watched_literal_index));
-                }
-            }
-
+        } else {
             // Clause is conflicting -> resolve
-            DEBUG_LOG("Clause {} ({}) is conflicting @ DL {} (conflict #{})", affected_clause_index, clause, formula.decision_level(), formula.number_of_conflicts() + 1);
+            [[maybe_unused]] auto clause = formula.clause(affected_clause_index);
+            DEBUG_LOG("Clause {} ({}) is conflicting @ DL {} (conflict #{})", affected_clause_index, clause,
+                      formula.decision_level(), formula.number_of_conflicts() + 1);
+
+            std::swap(literals[0], literals[1]);
             formula.conflicting_clause() = affected_clause_index;
 
             // We can stop here, even if the literal appears in other clauses since the conflict resolution will

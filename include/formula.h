@@ -244,6 +244,10 @@ class Formula {
         return m_assignment_map[literal.index()];
     }
 
+    [[nodiscard]] auto is_false(const Literal literal) const {
+        return m_assignment_map[literal.index()] == (~literal).value();
+    }
+
     [[nodiscard]] VariableAssignmentIndexContainer& assignment_trail_index() {
         return m_assignment_trail_index;
     }
