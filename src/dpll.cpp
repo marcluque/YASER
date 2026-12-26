@@ -142,7 +142,7 @@ bool run(Formula& formula) {
             }
 
             if (formula.number_of_kept_learnt_clauses() > formula.learnt_clause_limit()) {
-                DEBUG_LOG("Current number of learnt clauses {} exceeds learnt clauses limit {}", formula.number_of_learnt_clauses(), formula.learnt_clause_limit());
+                DEBUG_LOG("Current number of learnt clauses {} exceeds learnt clauses limit {}", formula.number_of_kept_learnt_clauses(), formula.learnt_clause_limit());
                 formula.delete_learnt_clauses();
             }
 
