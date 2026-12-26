@@ -45,7 +45,7 @@ private:
 
     double m_recent_lbd_average{0};
     double m_long_term_lbd_average{0};
-    bool m_restarts_allowed{};
+    bool m_restarts_allowed{true};
     std::uint32_t m_phase_length{PHASE_LENGTH_STEP};
     std::uint32_t m_phase_end{PHASE_LENGTH_STEP};
 };
