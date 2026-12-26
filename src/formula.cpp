@@ -76,6 +76,7 @@ void Formula::learn_clause(LiteralRange literal_range) {
 }
 
 void Formula::delete_learnt_clauses() {
+     // TODO: reserve space
     std::vector<ClauseIndex> deletion_candidates;
     for (const auto clause_index : std::views::iota(m_number_of_input_clauses, number_of_clauses())) {
         if (!is_clause_locked({clause_index})
