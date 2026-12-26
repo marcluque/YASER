@@ -42,7 +42,9 @@ void print_solver_stats(Formula& formula) {
     std::print("|  {:<27} {:>12}                                 |\n", "Conflicts:", format_count(formula.number_of_conflicts()));
     std::print("|  {:<27} {:>12}                                 |\n", "Decisions:", format_count(formula.number_of_decisions()));
     std::print("|  {:<27} {:>12}                                 |\n", "Propagations:", format_count(formula.number_of_propagations()));
-    std::print("|  {:<27} {:>12}                                 |\n", "Deleted Clauses:", format_count(formula.number_of_deleted_clauses()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Deleted clauses:", format_count(formula.number_of_deleted_clauses()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Kept learnt clauses:", format_count(formula.number_of_kept_learnt_clauses()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Restarts:", format_count(formula.number_of_restarts()));
     std::print("|  {:<27} {:>12}                                 |\n", "Parse time:", format_time_ns(formula.parse_time()));
     std::print("|  {:<27} {:>12}                                 |\n", "CPU time:", format_time_ns(formula.cpu_time()));
     std::println("|                                                                           |");

@@ -347,20 +347,28 @@ class Formula {
         return m_variable_increment_factor;
     }
 
-    [[nodiscard]] std::uint32_t& number_of_conflicts() {
+    [[nodiscard]] auto& number_of_conflicts() {
         return m_number_of_conflicts;
     }
 
-    [[nodiscard]] std::size_t& number_of_decisions() {
+    [[nodiscard]] auto& number_of_decisions() {
         return m_number_of_decisions;
     }
 
-    [[nodiscard]] std::size_t& number_of_propagations() {
+    [[nodiscard]] auto& number_of_propagations() {
         return m_number_of_propagations;
     }
 
-    [[nodiscard]] std::size_t& number_of_deleted_clauses() {
+    [[nodiscard]] auto number_of_deleted_clauses() const {
         return m_number_of_deleted_clauses;
+    }
+
+    [[nodiscard]] auto number_of_kept_learnt_clauses() const {
+        return m_number_of_conflicts - m_number_of_deleted_clauses;
+    }
+
+    [[nodiscard]] auto& number_of_restarts() {
+        return m_number_of_restarts;
     }
 
     [[nodiscard]] double& parse_time() {
@@ -514,6 +522,8 @@ private:
     std::size_t m_number_of_propagations{0};
 
     std::size_t m_number_of_deleted_clauses{0};
+
+    std::uint32_t m_number_of_restarts{0};
 
     double m_parse_time{0};
 

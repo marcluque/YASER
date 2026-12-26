@@ -1,14 +1,14 @@
 #include <algorithm>
 #include <ranges>
+#include <random>
+
 #include "conflict_resolution.h"
 #include "watched_literals.h"
 #include "formula.h"
+#include "restart_policy.h"
 #include "dpll.h"
-
 #include "clause.h"
 #include "verify.h"
-
-#include <random>
 
 namespace DPLL {
 
@@ -103,6 +103,8 @@ constexpr bool unsatisfiable([[maybe_unused]] Formula& formula) {
 } // namespace impl
 
 bool run(Formula& formula) {
+    RestartPolicy restart_policy{};
+
     if (!impl::bcp(formula)) {
         return impl::unsatisfiable(formula);
     }
@@ -123,6 +125,8 @@ bool run(Formula& formula) {
             // Conflict analysis was successful, reset the conflict
             formula.conflicting_clause() = std::nullopt;
 
+            restart_policy.on_conflict(formula.literal_block_distance().back(), formula.number_of_conflicts());
+
             impl::backtrack(formula, backtrack_level);
 
             // Backtracking was successful, reset decision level
@@ -130,6 +134,13 @@ bool run(Formula& formula) {
 
             formula.variable_increment_factor() *= 1 / formula.variable_decay_factor();
         } else {
+            if (restart_policy.should_restart()) {
+                restart_policy.on_restart();
+                impl::backtrack(formula, 0);
+                formula.decision_level() = 0;
+                formula.number_of_restarts() += 1;
+            }
+
             // TODO: change the periodicity
             if (formula.number_of_learnt_clauses() > formula.learnt_clause_limit()) {
                 DEBUG_LOG("Current number of learnt clauses {} exceeds learnt clauses limit {}", formula.number_of_learnt_clauses(), formula.learnt_clause_limit());
