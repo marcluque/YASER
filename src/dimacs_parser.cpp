@@ -105,11 +105,13 @@ Formula parse_formula(std::istream& input_stream, const std::size_t size) {
         auto& literal_range = formula.literal_range(current_clause_index);
         literal_range = {.start = clause_start, .end = clause_end};
 
-        VERIFY_GT(literal_range.size(), 0);
+        if (literal_range.size() == 0) {
+            formula.conflicting_clause() = {current_clause_index};
+            return formula;
+        }
 
         num_literals += literal_range.size();
 
-        // Collect unit clauses
         if (literal_range.size() == 1) {
             formula.unit_clauses().emplace_back(current_clause_index, literal_range.clause(formula.literals()).literals.front());
         } else {
