@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798295301653,
+  "lastUpdate": 1798295837169,
   "repoUrl": "https://github.com/marcluque/YASER",
   "entries": {
     "Benchmark": [
@@ -13770,6 +13770,252 @@ window.BENCHMARK_DATA = {
             "value": 11864337.89999981,
             "unit": "ns/iter",
             "extra": "iterations: 60\ncpu: 11864275.64999993 ns\nthreads: 1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "marc.luque@outlook.com",
+            "name": "Marc Luqué",
+            "username": "marcluque"
+          },
+          "committer": {
+            "email": "marc.luque@outlook.com",
+            "name": "Marc Luqué",
+            "username": "marcluque"
+          },
+          "distinct": true,
+          "id": "a3f938384c0b24567b586a306c3bd957b26ea6b3",
+          "message": "Print stats on learnt and minimized literals",
+          "timestamp": "2026-12-26T15:35:20+01:00",
+          "tree_id": "f6f136ed7b86c0a3314e8c163f30ca061f654ee4",
+          "url": "https://github.com/marcluque/YASER/commit/a3f938384c0b24567b586a306c3bd957b26ea6b3"
+        },
+        "date": 1798295834839,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "BM_ParseFormula/formula_35_bytes",
+            "value": 562.1549788027095,
+            "unit": "ns/iter",
+            "extra": "iterations: 1249216\ncpu: 562.101241898919 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_ParseFormula/formula_54741_bytes",
+            "value": 121768.46915301422,
+            "unit": "ns/iter",
+            "extra": "iterations: 5738\ncpu: 121745.07825026142 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_ParseFormula/formula_6938400_bytes",
+            "value": 18230347.48571461,
+            "unit": "ns/iter",
+            "extra": "iterations: 35\ncpu: 18228804.285714287 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/uniform_random_3_sat_50vars_218clauses",
+            "value": 62874.27406874304,
+            "unit": "ns/iter",
+            "extra": "iterations: 11114\ncpu: 62868.426938995864 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/uniform_random_3_unsat_50vars_218clauses",
+            "value": 68733.53605888785,
+            "unit": "ns/iter",
+            "extra": "iterations: 10053\ncpu: 68729.19456878542 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/uniform_random_3_sat_100vars_430clauses",
+            "value": 1935240.9834710544,
+            "unit": "ns/iter",
+            "extra": "iterations: 363\ncpu: 1935031.9669421504 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/uniform_random_3_unsat_100vars_430clauses",
+            "value": 1447296.265979386,
+            "unit": "ns/iter",
+            "extra": "iterations: 485\ncpu: 1447205.8948453614 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/uniform_random_3_sat_250vars_1065clauses",
+            "value": 22382334.387096826,
+            "unit": "ns/iter",
+            "extra": "iterations: 31\ncpu: 22380316.1935484 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_ibm_1_sat_9685vars_55870clauses",
+            "value": 29298687.416666523,
+            "unit": "ns/iter",
+            "extra": "iterations: 24\ncpu: 29295991.75000001 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_ibm_2_sat_2810vars_11683clauses",
+            "value": 1110218.0063191135,
+            "unit": "ns/iter",
+            "extra": "iterations: 633\ncpu: 1109955.5671406004 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_ibm_3_sat_14930vars_72106clauses",
+            "value": 85188927.74999997,
+            "unit": "ns/iter",
+            "extra": "iterations: 8\ncpu: 85164363.75000013 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_ibm_4_sat_28161vars_139716clauses",
+            "value": 38521889.77777773,
+            "unit": "ns/iter",
+            "extra": "iterations: 18\ncpu: 38513953.33333338 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_ibm_5_sat_9396vars_41207clauses",
+            "value": 10669274.378787851,
+            "unit": "ns/iter",
+            "extra": "iterations: 66\ncpu: 10666883.818181816 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_ibm_6_sat_51639vars_368352clauses",
+            "value": 67048696.000000514,
+            "unit": "ns/iter",
+            "extra": "iterations: 10\ncpu: 67045002.600000106 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_ibm_7_sat_8710vars_39774clauses",
+            "value": 2534768.402877697,
+            "unit": "ns/iter",
+            "extra": "iterations: 278\ncpu: 2534574.1618705015 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_galileo_8_sat_58074vars_294821clauses",
+            "value": 53168333.76923131,
+            "unit": "ns/iter",
+            "extra": "iterations: 13\ncpu: 53164087.76923076 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_galileo_9_sat_63624vars_326999clauses",
+            "value": 59120278.66666728,
+            "unit": "ns/iter",
+            "extra": "iterations: 12\ncpu: 59114874.99999997 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_ibm_10_sat_59056vars_323700clauses",
+            "value": 192144816.2499999,
+            "unit": "ns/iter",
+            "extra": "iterations: 4\ncpu: 192124424.00000018 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/bmc_ibm_11_sat_32109vars_150027clauses",
+            "value": 395927487.5000034,
+            "unit": "ns/iter",
+            "extra": "iterations: 2\ncpu: 395850035.49999964 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/logistics_a_sat_828vars_6718clauses",
+            "value": 1767876.6549118476,
+            "unit": "ns/iter",
+            "extra": "iterations: 397\ncpu: 1767742.5793450908 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/logistics_b_sat_843vars_7301clauses",
+            "value": 1712790.8288508807,
+            "unit": "ns/iter",
+            "extra": "iterations: 409\ncpu: 1712649.6479217613 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/logistics_c_sat_1141vars_10719clauses",
+            "value": 3671647.7368421196,
+            "unit": "ns/iter",
+            "extra": "iterations: 190\ncpu: 3671225.668421036 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/logistics_d_sat_4713vars_21991clauses",
+            "value": 2630631.3333333074,
+            "unit": "ns/iter",
+            "extra": "iterations: 267\ncpu: 2630385.0000000037 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/blocksworld_anomaly_sat_48vars_261clauses",
+            "value": 18686.732953486287,
+            "unit": "ns/iter",
+            "extra": "iterations: 37559\ncpu: 18685.25125802067 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/blocksworld_medium_sat_116vars_953clauses",
+            "value": 51488.90978559203,
+            "unit": "ns/iter",
+            "extra": "iterations: 13479\ncpu: 51484.265004822184 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/blocksworld_huge_sat_459vars_7054clauses",
+            "value": 400896.71453187417,
+            "unit": "ns/iter",
+            "extra": "iterations: 1741\ncpu: 400863.59965537116 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/blocksworld_bw_large_a_sat_459vars_4675clauses",
+            "value": 296412.9297205735,
+            "unit": "ns/iter",
+            "extra": "iterations: 2362\ncpu: 296385.5275190518 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/blocksworld_bw_large_b_sat_1087vars_13772clauses",
+            "value": 943583.8315363965,
+            "unit": "ns/iter",
+            "extra": "iterations: 742\ncpu: 943492.6630727777 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/blocksworld_bw_large_c_sat_3016vars_50457clauses",
+            "value": 3127058.439461886,
+            "unit": "ns/iter",
+            "extra": "iterations: 223\ncpu: 3126758.143497751 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/blocksworld_bw_large_d_sat_6325vars_131973clauses",
+            "value": 148407253.60000136,
+            "unit": "ns/iter",
+            "extra": "iterations: 5\ncpu: 148393619.40000015 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/pigeon_hole_1_2vars_3clauses",
+            "value": 6900.943284757673,
+            "unit": "ns/iter",
+            "extra": "iterations: 101560\ncpu: 6900.614454509621 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/pigeon_hole_2_6vars_9clauses",
+            "value": 7526.804794631358,
+            "unit": "ns/iter",
+            "extra": "iterations: 92687\ncpu: 7526.161144497058 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/pigeon_hole_3_12vars_22clauses",
+            "value": 9969.179297254002,
+            "unit": "ns/iter",
+            "extra": "iterations: 70068\ncpu: 9968.359507906625 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/pigeon_hole_4_20vars_45clauses",
+            "value": 22510.50155983661,
+            "unit": "ns/iter",
+            "extra": "iterations: 31093\ncpu: 22508.966744926573 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/pigeon_hole_5_30vars_81clauses",
+            "value": 104761.45898203665,
+            "unit": "ns/iter",
+            "extra": "iterations: 6680\ncpu: 104750.4750000003 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/pigeon_hole_6_42vars_133clauses",
+            "value": 1985691.085227251,
+            "unit": "ns/iter",
+            "extra": "iterations: 352\ncpu: 1985545.6448863593 ns\nthreads: 1"
+          },
+          {
+            "name": "BM_DPLL/pigeon_hole_7_56vars_204clauses",
+            "value": 13989615.860000128,
+            "unit": "ns/iter",
+            "extra": "iterations: 50\ncpu: 13988262.880000092 ns\nthreads: 1"
           }
         ]
       }
