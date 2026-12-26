@@ -141,7 +141,6 @@ bool run(Formula& formula) {
                 formula.number_of_restarts() += 1;
             }
 
-            // TODO: change the periodicity
             if (formula.number_of_learnt_clauses() > formula.learnt_clause_limit()) {
                 DEBUG_LOG("Current number of learnt clauses {} exceeds learnt clauses limit {}", formula.number_of_learnt_clauses(), formula.learnt_clause_limit());
                 formula.delete_learnt_clauses();
