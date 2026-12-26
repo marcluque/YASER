@@ -243,6 +243,10 @@ class Formula {
         return m_variable_decision_level;
     }
 
+    [[nodiscard]] auto literal_decision_level(const Literal literal) const {
+        return m_variable_decision_level[literal.index()];
+    }
+
     void update_decision_level(const Literal literal, const DecisionLevel decision_level) {
         m_variable_decision_level[literal.index()] = decision_level;
     }
@@ -381,6 +385,10 @@ class Formula {
 
     [[nodiscard]] std::vector<std::uint32_t>& variable_seen_in_conflict_analysis() {
         return m_variable_seen_in_conflict_analysis;
+    }
+
+    [[nodiscard]] auto literal_seen_in_conflict_analysis(const Literal literal) const {
+        return m_variable_seen_in_conflict_analysis[literal.index()];
     }
 
     [[nodiscard]] std::vector<std::uint32_t>& literal_block_distance() {
