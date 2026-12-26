@@ -399,7 +399,7 @@ class Formula {
         return m_variable_seen_in_conflict_analysis[literal.index()];
     }
 
-    [[nodiscard]] std::vector<std::uint32_t>& literal_block_distance() {
+    [[nodiscard]] auto& literal_block_distance() {
         return m_literal_block_distance;
     }
 
@@ -411,7 +411,7 @@ class Formula {
         return m_literal_block_distance[clause_index.index];
     }
 
-    [[nodiscard]] std::vector<std::uint32_t>& decision_level_seen_in_clause() {
+    [[nodiscard]] auto& decision_level_seen_in_clause() {
         return m_decision_level_seen_in_clause;
     }
 
@@ -421,6 +421,10 @@ class Formula {
 
     [[nodiscard]] const std::uint32_t& decision_level_seen_in_clause(const DecisionLevel decision_level) const {
         return m_decision_level_seen_in_clause[decision_level];
+    }
+
+    [[nodiscard]] auto& minimization_worklist() {
+        return m_minimization_worklist;
     }
 
 private:
@@ -520,6 +524,8 @@ private:
     std::vector<std::uint32_t> m_literal_block_distance;
 
     std::vector<std::uint32_t> m_decision_level_seen_in_clause;
+
+    std::vector<Literal> m_minimization_worklist;
 
     std::ofstream m_certificate_output_stream;
 

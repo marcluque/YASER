@@ -1,6 +1,7 @@
 #include <vector>
 #include <algorithm>
 #include <ranges>
+#include <functional>
 #include "literal.h"
 #include "conflict_resolution.h"
 #include "verify.h"
@@ -8,6 +9,50 @@
 #include "vsids.h"
 
 namespace ConflictResolution {
+
+namespace {
+
+bool is_redundant(Formula& formula, const Literal start_literal) {
+    const auto marker = formula.number_of_conflicts();
+    auto& worklist = formula.minimization_worklist();
+    worklist.clear();
+    worklist.push_back(start_literal);
+
+    for (auto i = 0; i < worklist.size(); ++i) {
+        const auto current = worklist[i];
+
+        const auto trail_index = formula.assignment_trail_index()[current.index()];
+        const auto antecedent = formula.trail_assignment(trail_index).antecedent;
+
+        if (!antecedent) {
+            std::ranges::for_each(worklist | std::views::drop(1), [&](const auto l) {
+                formula.variable_seen_in_conflict_analysis()[l.index()] = 0;
+            });
+            return false;
+        }
+
+        for (const auto l : formula.clause(*antecedent).literals | std::views::drop(1)) {
+            if (formula.literal_decision_level(l) != 0
+                && formula.literal_seen_in_conflict_analysis(l) != marker) {
+                formula.variable_seen_in_conflict_analysis()[l.index()] = marker;
+                worklist.push_back(l);
+            }
+        }
+    }
+
+    return true;
+}
+
+void minimize_learnt_clause(Formula& formula, const std::size_t asserting_literal_index) {
+    // Drop a literal if the other literals of its reason are already in the clause,
+    // because they force it to be false anyway
+    const auto learnt_clause_literals = formula.literals() | std::views::drop(asserting_literal_index + 1);
+    const auto removed = std::ranges::remove_if(learnt_clause_literals, std::bind_front(is_redundant, std::ref(formula)));
+    formula.literals().erase(removed.begin(), removed.end());
+    formula.number_of_minimized_literals() += removed.size();
+}
+
+} // namespace
 
 DecisionLevel analyze_conflict(Formula& formula) {
     VERIFY(formula.conflicting_clause());
@@ -73,24 +118,7 @@ DecisionLevel analyze_conflict(Formula& formula) {
 
     formula.number_of_learnt_literals() += formula.literals().size() - asserting_literal_index;
 
-    // Minimize learnt clause: drop a literal if the other literals of its reason are already in the clause,
-    // because they force it to be false anyway
-    const auto learnt_clause_literals = formula.literals() | std::views::drop(asserting_literal_index + 1);
-    const auto is_redundant = [&](const Literal l) {
-        const auto trail_index = formula.assignment_trail_index()[l.index()];
-        const auto antecedent = formula.trail_assignment(trail_index).antecedent;
-        if (!antecedent) {
-            return false;
-        }
-
-        const auto is_covered = [&](const Literal antecedent_literal) {
-            return formula.literal_seen_in_conflict_analysis(antecedent_literal) == marker || formula.literal_decision_level(antecedent_literal) == 0;
-        };
-        return std::ranges::all_of(formula.clause(*antecedent).literals | std::views::drop(1), is_covered);
-    };
-    const auto removed = std::ranges::remove_if(learnt_clause_literals, is_redundant);
-    formula.literals().erase(removed.begin(), removed.end());
-    formula.number_of_minimized_literals() += removed.size();
+    minimize_learnt_clause(formula, asserting_literal_index);
 
     DecisionLevel backtrack_level = 0;
     const auto learned_literal_range = LiteralRange{.start = asserting_literal_index, .end = formula.literals().size()};
