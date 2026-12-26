@@ -35,7 +35,7 @@ protected:
 }
 
 void print_solver_stats(Formula& formula) {
-    const auto average_learnt_clause_length = (formula.number_of_learnt_literals() - formula.number_of_minimized_literals()) / formula.number_of_conflicts();
+    const auto average_learnt_clause_length = (formula.number_of_learnt_literals() - formula.number_of_minimized_literals()) / std::max(formula.number_of_conflicts(), std::uint32_t{1});
 
     std::print("\n============================[ Solver Statistics ]============================\n");
     std::println("|                                                                           |");
