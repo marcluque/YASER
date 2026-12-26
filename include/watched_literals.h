@@ -4,6 +4,8 @@
 
 namespace WatchedLiterals {
 
+bool watched_clauses_contains_duplicates(const Formula& formula);
+
 /**
  * @warning Invariant: watched literals are at positions 0 and 1 in clause
  * \param formula

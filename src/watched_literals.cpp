@@ -14,6 +14,32 @@
 
 namespace WatchedLiterals {
 
+bool watched_clauses_contains_duplicates(const Formula& formula) {
+    const auto& watched_lists = formula.watched_literal_clause_map();
+
+    for (std::size_t i = 0; i < watched_lists.size(); ++i) {
+        const auto& clauses = watched_lists[i];
+        if (clauses.size() < 2) {
+            continue;
+        }
+
+        auto sorted_clauses = clauses | std::views::transform(&Watch::clause) | std::ranges::to<std::vector>();
+        std::ranges::sort(sorted_clauses);
+
+        if (const auto it = std::ranges::adjacent_find(sorted_clauses);
+            it != sorted_clauses.end()) {
+            ERROR_LOG(
+                "Duplicate ClauseIndex {} found for literal {}, clauses: {}",
+                *it,
+                Formula::literal_from_watch_list_index(i),
+                sorted_clauses);
+            return true;
+            }
+    }
+
+    return false;
+}
+
 void add_clause_to_watch(Formula& formula, const ClauseIndex clause_index) {
     const auto [literals] = formula.clause(clause_index);
     VERIFY_NE(literals.size(), 0);
@@ -75,7 +101,7 @@ void update(Formula& formula, const Literal negated_watched_literal) {
             formula.watched_clauses(*replacement_it).push_back({affected_clause_index, partner_literal});
             std::swap(literals[1], *replacement_it);
 
-            VERIFY(!DimacsParser::impl::watched_clauses_contains_duplicates(formula));
+            VERIFY(!watched_clauses_contains_duplicates(formula));
 
             continue;
         }

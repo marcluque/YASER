@@ -75,32 +75,6 @@ std::size_t parse_clause(Formula& formula, BufferIterator& buffer_it, std::size_
     return clause_start;
 }
 
-bool watched_clauses_contains_duplicates(const Formula& formula) {
-    const auto& watched_lists = formula.watched_literal_clause_map();
-
-    for (std::size_t i = 0; i < watched_lists.size(); ++i) {
-        const auto& clauses = watched_lists[i];
-        if (clauses.size() < 2) {
-            continue;
-        }
-
-        auto sorted_clauses = clauses | std::views::transform(&Watch::clause) | std::ranges::to<std::vector>();
-        std::ranges::sort(sorted_clauses);
-
-        if (const auto it = std::ranges::adjacent_find(sorted_clauses);
-            it != sorted_clauses.end()) {
-            ERROR_LOG(
-                "Duplicate ClauseIndex {} found for literal {}, clauses: {}",
-                *it,
-                Formula::literal_from_watch_list_index(i),
-                sorted_clauses);
-            return true;
-        }
-    }
-
-    return false;
-}
-
 Formula parse_formula(std::istream& input_stream, const std::size_t size) {
     VERIFY_LE(size, std::numeric_limits<std::streamsize>::max());
     std::vector<char> buffer(size + 1);
@@ -148,7 +122,7 @@ Formula parse_formula(std::istream& input_stream, const std::size_t size) {
     // Sanity checks after parsing
     VERIFY_EQ(formula.watched_literal_clause_map().size(), (formula.number_of_variables() + 1) * 2);
     VERIFY_LE(formula.next_variable().size(), formula.number_of_variables());
-    VERIFY(!watched_clauses_contains_duplicates(formula));
+    VERIFY(!WatchedLiterals::watched_clauses_contains_duplicates(formula));
 
     return formula;
 }
