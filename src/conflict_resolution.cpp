@@ -45,7 +45,6 @@ DecisionLevel analyze_conflict(Formula& formula) {
                 // TODO: Make the priority update lazy (update all, then heapify)
                 VSIDS::update_variable_priority(formula, literal.variable());
                 formula.variable_seen_in_conflict_analysis()[literal.index()] = marker;
-                //VERIFY(formula.variable_decision_level()[variable], std::less_equal{}, formula.decision_level());
                 if (formula.literal_decision_level(literal) >= formula.decision_level()) {
                     ++remaining_variables_on_decision_level;
                 } else {
