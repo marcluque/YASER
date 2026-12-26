@@ -162,10 +162,6 @@ class Formula {
         return m_literal_ranges.size();
     }
 
-    [[nodiscard]] auto number_of_learnt_clauses() const {
-        return m_number_of_conflicts - m_number_of_deleted_clauses;
-    }
-
     [[nodiscard]] AssignmentTrailContainer& assignment_trail() {
         return m_assignment_trail;
     }

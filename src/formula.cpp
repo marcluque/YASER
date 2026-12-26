@@ -110,7 +110,7 @@ void Formula::delete_learnt_clauses() {
 
      m_number_of_deleted_clauses += number_to_delete;
 
-     m_learnt_clause_limit = std::max(m_learnt_clause_limit + 150, number_of_learnt_clauses() + 1'000);
+     m_learnt_clause_limit = std::max(m_learnt_clause_limit + 150, number_of_kept_learnt_clauses() + 1'000);
 }
 
 bool Formula::is_assignment_trail_valid() {
