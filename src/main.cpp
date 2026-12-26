@@ -35,6 +35,8 @@ protected:
 }
 
 void print_solver_stats(Formula& formula) {
+    const auto average_learnt_clause_length = (formula.number_of_learnt_literals() - formula.number_of_minimized_literals()) / formula.number_of_conflicts();
+
     std::print("\n============================[ Solver Statistics ]============================\n");
     std::println("|                                                                           |");
     std::print("|  {:<27} {:>12}                                 |\n", "Variables:", format_count(formula.number_of_variables()));
@@ -44,7 +46,10 @@ void print_solver_stats(Formula& formula) {
     std::print("|  {:<27} {:>12}                                 |\n", "Propagations:", format_count(formula.number_of_propagations()));
     std::print("|  {:<27} {:>12}                                 |\n", "Deleted clauses:", format_count(formula.number_of_deleted_clauses()));
     std::print("|  {:<27} {:>12}                                 |\n", "Kept learnt clauses:", format_count(formula.number_of_kept_learnt_clauses()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Avg learnt clause length:", average_learnt_clause_length);
     std::print("|  {:<27} {:>12}                                 |\n", "Restarts:", format_count(formula.number_of_restarts()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Learnt literals:", format_count(formula.number_of_learnt_literals()));
+    std::print("|  {:<27} {:>12}                                 |\n", "Minimized literals:", format_count(formula.number_of_minimized_literals()));
     std::print("|  {:<27} {:>12}                                 |\n", "Parse time:", format_time_ns(formula.parse_time()));
     std::print("|  {:<27} {:>12}                                 |\n", "CPU time:", format_time_ns(formula.cpu_time()));
     std::println("|                                                                           |");

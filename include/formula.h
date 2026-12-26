@@ -371,6 +371,14 @@ class Formula {
         return m_number_of_restarts;
     }
 
+    [[nodiscard]] auto& number_of_learnt_literals() {
+        return m_number_of_learnt_literals;
+    }
+
+    [[nodiscard]] auto& number_of_minimized_literals() {
+        return m_number_of_minimized_literals;
+    }
+
     [[nodiscard]] double& parse_time() {
         return m_parse_time;
     }
@@ -528,6 +536,10 @@ private:
     std::size_t m_number_of_deleted_clauses{0};
 
     std::uint32_t m_number_of_restarts{0};
+
+    std::uint64_t m_number_of_learnt_literals{0};
+
+    std::uint64_t m_number_of_minimized_literals{0};
 
     double m_parse_time{0};
 

@@ -72,6 +72,8 @@ DecisionLevel analyze_conflict(Formula& formula) {
 
     formula.literal(asserting_literal_index) = ~last_implied_literal;
 
+    formula.number_of_learnt_literals() += formula.literals().size() - asserting_literal_index;
+
     // Minimize learnt clause: a learnt clause forbids an assignment, if a reason for any literal l in the learnt clause
     // already forbids the that same assignment (without l), we don't need l in the learnt clause
     const auto learnt_clause_literals = formula.literals() | std::views::drop(asserting_literal_index + 1);
@@ -89,6 +91,7 @@ DecisionLevel analyze_conflict(Formula& formula) {
     };
     const auto removed = std::ranges::remove_if(learnt_clause_literals, is_redundant);
     formula.literals().erase(removed.begin(), removed.end());
+    formula.number_of_minimized_literals() += removed.size();
 
     DecisionLevel backtrack_level = 0;
     const auto learned_literal_range = LiteralRange{.start = asserting_literal_index, .end = formula.literals().size()};
