@@ -74,8 +74,8 @@ DecisionLevel analyze_conflict(Formula& formula) {
 
     formula.number_of_learnt_literals() += formula.literals().size() - asserting_literal_index;
 
-    // Minimize learnt clause: a learnt clause forbids an assignment, if a reason for any literal l in the learnt clause
-    // already forbids the that same assignment (without l), we don't need l in the learnt clause
+    // Minimize learnt clause: drop a literal if the other literals of its reason are already in the clause,
+    // because they force it to be false anyway
     const auto learnt_clause_literals = formula.literals() | std::views::drop(asserting_literal_index + 1);
     const auto is_redundant = [&](const Literal l) {
         const auto trail_index = formula.assignment_trail_index()[l.index()];
