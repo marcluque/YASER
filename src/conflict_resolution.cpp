@@ -13,12 +13,14 @@ namespace ConflictResolution {
 namespace {
 
 bool is_redundant(Formula& formula, const Literal start_literal) {
+    // Drop a literal if the other literals of its reason are already in the clause,
+    // because they force it to be false anyway
     const auto marker = formula.number_of_conflicts();
     auto& worklist = formula.minimization_worklist();
     worklist.clear();
     worklist.push_back(start_literal);
 
-    for (auto i = 0; i < worklist.size(); ++i) {
+    for (auto i = 0uz; i < worklist.size(); ++i) {
         const auto current = worklist[i];
 
         const auto trail_index = formula.assignment_trail_index()[current.index()];
@@ -44,8 +46,6 @@ bool is_redundant(Formula& formula, const Literal start_literal) {
 }
 
 void minimize_learnt_clause(Formula& formula, const std::size_t asserting_literal_index) {
-    // Drop a literal if the other literals of its reason are already in the clause,
-    // because they force it to be false anyway
     const auto learnt_clause_literals = formula.literals() | std::views::drop(asserting_literal_index + 1);
     const auto removed = std::ranges::remove_if(learnt_clause_literals, std::bind_front(is_redundant, std::ref(formula)));
     formula.literals().erase(removed.begin(), removed.end());
