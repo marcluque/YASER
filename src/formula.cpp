@@ -145,9 +145,9 @@ bool Formula::is_assignment_trail_valid() {
         });
     };
 
-    auto clauses = m_literal_ranges | std::ranges::views::transform([&](const auto& r) {
-        return r.clause(m_literals);
-    });
+    auto clauses = std::views::iota(0uz, m_literal_ranges.size())
+     | std::views::filter([&](const auto clause_index) { return !m_clause_deleted[clause_index]; })
+     | std::views::transform([&](const auto clause_index) { return m_literal_ranges[clause_index].clause(m_literals); });
 
     // Check that every clause is satisfied
     if (const bool all_clauses_satisfied = std::ranges::all_of(clauses, anyVariableInClauseSatisfied);
