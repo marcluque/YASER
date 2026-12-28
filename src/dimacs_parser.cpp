@@ -69,7 +69,6 @@ std::size_t parse_clause(Formula& formula, BufferIterator& buffer_it, std::size_
 
         if (!seen_variables[variable.index]) {
             seen_variables[variable.index] = true;
-            formula.next_variable().push(variable);
         }
     }
 
@@ -135,6 +134,13 @@ Formula parse_formula(std::istream& input_stream, const std::size_t size) {
             formula.unit_clauses().emplace_back(clause_index, literals.front());
         } else {
             WatchedLiterals::add_clause_to_watch(formula, {clause_index});
+        }
+    }
+
+    for (const auto index : std::views::iota(1U, num_variables)) {
+        if (const auto variable = Variable{index};
+            seen_variables[index] && !equivalent_literals.is_replaced(variable)) {
+            formula.next_variable().push(variable);
         }
     }
 

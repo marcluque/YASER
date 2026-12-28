@@ -15,6 +15,11 @@ public:
     void add_binary_clause(Literal first, Literal second);
     [[nodiscard]] bool replace(Formula& formula);
 
+    [[nodiscard]] bool is_replaced(const Variable variable) const {
+        const auto literal = Literal{variable, false};
+        return m_representative[literal.literal] != literal;
+    }
+
 private:
     void build_graph();
     /**
