@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "dimacs_parser.h"
+#include "equivalent_literals.h"
 #include "log.h"
 #include "verify.h"
 #include "watched_literals.h"
@@ -93,6 +94,7 @@ Formula parse_formula(std::istream& input_stream, const std::size_t size) {
     formula.literals().resize(size / 2 + 1);
     std::vector<std::size_t> last_seen_clause(2 * num_variables, 0);
     std::vector seen_variables(num_variables + 1, false);
+    EquivalentLiterals equivalent_literals{num_variables};
 
     // Parse formula
     std::uint32_t clause_end = 0;
@@ -112,14 +114,29 @@ Formula parse_formula(std::istream& input_stream, const std::size_t size) {
 
         num_literals += literal_range.size();
 
-        if (literal_range.size() == 1) {
-            formula.unit_clauses().emplace_back(current_clause_index, literal_range.clause(formula.literals()).literals.front());
-        } else {
-            WatchedLiterals::add_clause_to_watch(formula, ClauseIndex{current_clause_index});
+        if (literal_range.size() == 2) {
+            equivalent_literals.add_binary_clause(formula.literal(clause_start), formula.literal(clause_start + 1));
         }
     }
 
     formula.literals().resize(num_literals);
+
+    if (!equivalent_literals.replace(formula)) {
+        formula.conflicting_clause() = ClauseIndex{};
+        return formula;
+    }
+
+    for (const auto clause_index : std::views::iota(0U, num_clauses)) {
+        if (formula.is_clause_deleted({clause_index})) {
+            continue;
+        }
+
+        if (auto literals = formula.clause({clause_index}).literals; literals.size() == 1) {
+            formula.unit_clauses().emplace_back(clause_index, literals.front());
+        } else {
+            WatchedLiterals::add_clause_to_watch(formula, {clause_index});
+        }
+    }
 
     // Sanity checks after parsing
     VERIFY_EQ(formula.watched_literal_clause_map().size(), (formula.number_of_variables() + 1) * 2);
